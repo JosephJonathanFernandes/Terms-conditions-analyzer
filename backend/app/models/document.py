@@ -27,7 +27,7 @@ class Document(Base):
     filename: Mapped[str] = mapped_column(String(255), nullable=False)
     source_type: Mapped[str] = mapped_column(String(20), nullable=False)
     source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
-    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     file_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
     mime_type: Mapped[str | None] = mapped_column(String(100), nullable=True)
     extracted_text: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -38,7 +38,7 @@ class Document(Base):
     language: Mapped[str | None] = mapped_column(String(20), nullable=True)
     extraction_warnings_json: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON string
     downloaded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, index=True)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     retention_delete_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     analysis: Mapped["Analysis"] = relationship(
