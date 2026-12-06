@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     rate_limit_chat: int = 20
     rate_limit_default: int = 60
 
+    # Redis for rate limiting (multi-worker deployments)
+    redis_url: str | None = None  # e.g. redis://localhost:6379/0
+    redis_available: bool = False
+
+    # Base URLs for OAuth redirects
+    base_url: str = "http://127.0.0.1:8000"
+    frontend_url: str = "http://127.0.0.1:5173"
+
     llm_provider: str = "none"  # none | ollama | openai-compatible
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2"
@@ -46,6 +54,12 @@ class Settings(BaseSettings):
     tesseract_cmd: str | None = None  # path to tesseract executable, e.g. "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
     ocr_languages: str = "eng"  # Tesseract language codes, comma-separated
     ocr_dpi: int = 300  # DPI for rendering PDF pages to images
+
+    # OAuth settings
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    github_client_id: str | None = None
+    github_client_secret: str | None = None
 
     model_config = {
         "env_file": ".env",

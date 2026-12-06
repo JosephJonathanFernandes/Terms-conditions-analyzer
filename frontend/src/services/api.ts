@@ -5,9 +5,31 @@ import type {
   ComparisonResponse,
   HistoryItem,
   DocumentListItem,
+  User,
+  OAuthProvider,
 } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
+const API_ROOT = API_BASE.replace(/\/api\/?$/, "");
+const AUTH_BASE = `${API_ROOT}/auth`;
+const TOKEN_KEY = "clauseclear.token";
+
+export function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage may be unavailable (private mode); auth will be session-only.
+  }
+}
 
 class ApiError extends Error {
   status: number;
@@ -21,19 +43,28 @@ class ApiError extends Error {
 
 async function request<T>(
   input: string,
-  init?: RequestInit
+  init?: RequestInit,
+  base: string = API_BASE
 ): Promise<T> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 30000);
 
   try {
-    const res = await fetch(`${API_BASE}${input}`, {
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        ...(init?.headers || {}),
-      },
+    const headers: Record<string, string> = {
+      ...((init?.headers as Record<string, string> | undefined) || {}),
+    };
+    if (!(init?.body instanceof FormData) && !headers["Content-Type"]) {
+      headers["Content-Type"] = "application/json";
+    }
+    const token = getAuthToken();
+    if (token && !headers["Authorization"]) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
+
+    const res = await fetch(`${base}${input}`, {
       ...init,
+      signal: controller.signal,
+      headers,
     });
 
     if (!res.ok) {
@@ -56,30 +87,78 @@ async function request<T>(
   }
 }
 
+interface TokenResponse {
+  access_token: string;
+  token_type: string;
+}
+
 export const api = {
   health: () => request<{ status: string }>("/health"),
 
+  // Auth
+  register: (email: string, password: string, username?: string) =>
+    request<User>(
+      "/register",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password, username: username || null }),
+      },
+      AUTH_BASE
+    ),
+
+  login: async (email: string, password: string) => {
+    const data = await request<TokenResponse>(
+      "/login",
+      {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      },
+      AUTH_BASE
+    );
+    setAuthToken(data.access_token);
+    return data;
+  },
+
+  me: () => request<User>("/me", {}, AUTH_BASE),
+
+  providers: () => request<OAuthProvider[]>("/providers", {}, AUTH_BASE),
+
+  oauthUrl: (provider: string) => `${AUTH_BASE}/oauth/${provider}`,
+
+  logout: async () => {
+    setAuthToken(null);
+    try {
+      await request<{ message: string }>("/logout", { method: "POST" }, AUTH_BASE);
+    } catch {
+      // Stateless logout: clearing the local token is sufficient.
+    }
+  },
+
+  // Ingestion & analysis
   ingestUrl: (url: string) =>
     request<IngestResponse>("/ingest/url", {
       method: "POST",
       body: JSON.stringify({ url }),
     }),
 
-  ingestFile: (file: File) => {
+  ingestFile: (file: File, ocrLanguage: string = "eng") => {
     const form = new FormData();
     form.append("file", file);
+    form.append("ocr_language", ocrLanguage);
     return request<IngestResponse>("/ingest/file", {
       method: "POST",
       body: form,
-      headers: {},
     });
   },
 
-  ingestText: (text: string) =>
-    request<IngestResponse>("/ingest/text", {
+  ingestText: (text: string) => {
+    const form = new FormData();
+    form.append("text", text);
+    return request<IngestResponse>("/ingest/text", {
       method: "POST",
-      body: JSON.stringify({ text }),
-    }),
+      body: form,
+    });
+  },
 
   analyze: (documentId: number, explanationLevel: "simple" | "standard" | "detailed" = "standard") =>
     request<Analysis>("/analyze", {
@@ -134,8 +213,12 @@ export const api = {
       method: "DELETE",
     }),
 
-  exportDocument: (documentId: number, format: "txt" | "json" | "pdf" = "json") =>
-    fetch(`${API_BASE}/documents/${documentId}/export?format=${format}`),
+  exportDocument: (documentId: number, format: "txt" | "json" | "pdf" = "json") => {
+    const token = getAuthToken();
+    return fetch(`${API_BASE}/documents/${documentId}/export?format=${format}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+  },
 };
 
-export type { ApiError };
+export { ApiError };

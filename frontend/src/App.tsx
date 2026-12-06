@@ -1,18 +1,12 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { Suspense } from "react";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ErrorBoundary } from "react-error-boundary";
 import type { FallbackProps } from "react-error-boundary";
 import { Toaster } from "sonner";
 import { Layout } from "@/components/layout/Navbar";
-import { LandingPage } from "@/pages/LandingPage";
-import { AnalysisPage } from "@/pages/AnalysisPage";
-import { ResultsDashboard } from "@/pages/ResultsDashboard";
-import { AskYourTermsPage } from "@/pages/AskYourTerms";
-import { CompareDocuments } from "@/pages/CompareDocuments";
-import { HistoryPage } from "@/pages/HistoryPage";
-import { ClauseDetail } from "@/pages/ClauseDetail";
-import { DocumentsPage } from "@/pages/DocumentsPage";
 import { toast } from "@/components/ui/toast";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,6 +17,50 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+// Lazy-loaded pages for route-based code splitting
+const LandingPage = React.lazy(
+  () => import("@/pages/LandingPage").then((mod) => ({ default: mod.LandingPage }))
+);
+const AnalysisPage = React.lazy(
+  () => import("@/pages/AnalysisPage").then((mod) => ({ default: mod.AnalysisPage }))
+);
+const ResultsDashboard = React.lazy(
+  () => import("@/pages/ResultsDashboard").then((mod) => ({ default: mod.ResultsDashboard }))
+);
+const AskYourTermsPage = React.lazy(
+  () => import("@/pages/AskYourTerms").then((mod) => ({ default: mod.AskYourTermsPage }))
+);
+const CompareDocuments = React.lazy(
+  () => import("@/pages/CompareDocuments").then((mod) => ({ default: mod.CompareDocuments }))
+);
+const HistoryPage = React.lazy(
+  () => import("@/pages/HistoryPage").then((mod) => ({ default: mod.HistoryPage }))
+);
+const DocumentsPage = React.lazy(
+  () => import("@/pages/DocumentsPage").then((mod) => ({ default: mod.DocumentsPage }))
+);
+const ClauseDetail = React.lazy(
+  () => import("@/pages/ClauseDetail").then((mod) => ({ default: mod.ClauseDetail }))
+);
+const AuthPage = React.lazy(
+  () => import("@/pages/AuthPage").then((mod) => ({ default: mod.AuthPage }))
+);
+const AuthCallbackPage = React.lazy(
+  () => import("@/pages/AuthCallbackPage").then((mod) => ({ default: mod.AuthCallbackPage }))
+);
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <LoadingFallback />;
+  if (!user) {
+    const next = `${location.pathname}${location.search}`;
+    return <Navigate to={`/login?next=${encodeURIComponent(next)}`} replace />;
+  }
+  return <>{children}</>;
+}
 
 function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   const msg = error instanceof Error ? error.message : String(error);
@@ -41,24 +79,55 @@ function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
   );
 }
 
+function LoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-gray-600 text-sm">Loading…</p>
+      </div>
+    </div>
+  );
+}
+
 function AppWithProviders() {
   return (
     <QueryClientProvider client={queryClient}>
       <Toaster position="bottom-right" richColors closeButton />
-      <BrowserRouter>
-        <Layout>
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/analysis/:documentId" element={<AnalysisPage />} />
-            <Route path="/results/:analysisId" element={<ResultsDashboard />} />
-            <Route path="/qa/:analysisId" element={<AskYourTermsPage />} />
-            <Route path="/compare" element={<CompareDocuments />} />
-            <Route path="/history" element={<HistoryPage />} />
-            <Route path="/documents" element={<DocumentsPage />} />
-            <Route path="/clause/:clauseId" element={<ClauseDetail />} />
-          </Routes>
-        </Layout>
-      </BrowserRouter>
+      <AuthProvider>
+        <BrowserRouter>
+          <Layout>
+            <Suspense fallback={<LoadingFallback />}>
+              <Routes>
+                <Route path="/" element={<LandingPage />} />
+                <Route path="/login" element={<AuthPage />} />
+                <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                <Route path="/analysis/:documentId" element={<AnalysisPage />} />
+                <Route path="/results/:analysisId" element={<ResultsDashboard />} />
+                <Route path="/qa/:analysisId" element={<AskYourTermsPage />} />
+                <Route path="/compare" element={<CompareDocuments />} />
+                <Route
+                  path="/history"
+                  element={
+                    <RequireAuth>
+                      <HistoryPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/documents"
+                  element={
+                    <RequireAuth>
+                      <DocumentsPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route path="/clause/:clauseId" element={<ClauseDetail />} />
+              </Routes>
+            </Suspense>
+          </Layout>
+        </BrowserRouter>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }

@@ -40,12 +40,15 @@ class Document(Base):
     downloaded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     retention_delete_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    owner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
 
     analysis: Mapped["Analysis"] = relationship(
         "Analysis", back_populates="document", uselist=False, cascade="all, delete-orphan"
     )
+    owner: Mapped["User | None"] = relationship("User")
 
     __table_args__ = (
         Index("ix_documents_content_hash", "content_hash"),
         Index("ix_documents_uploaded_at", "uploaded_at"),
+        Index("ix_documents_owner_id", "owner_id"),
     )

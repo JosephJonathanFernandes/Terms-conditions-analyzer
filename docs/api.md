@@ -1,10 +1,63 @@
 # ClauseClear — API Reference
 
-Base path: `/api`
+Base path: `/api` for data endpoints. Authentication endpoints live at `/auth`.
 
 ## Authentication
 
-ClauseClear currently operates without user authentication. All endpoints are accessible to any caller. Rate limits are applied per client IP.
+Authentication is **optional**. Anonymous callers can ingest and analyze documents, but their data is only visible to other anonymous callers. Signed-in callers get their own scoped history and documents.
+
+Send the token on protected/scoped requests:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+### Register
+
+`POST /auth/register`
+
+Body:
+
+```json
+{ "email": "you@example.com", "password": "at-least-8-chars", "username": "optional" }
+```
+
+Returns `201` with the user object. Emails are normalized to lowercase.
+
+### Login
+
+`POST /auth/login`
+
+Body: `{ "email": "you@example.com", "password": "..." }`
+
+Returns:
+
+```json
+{ "access_token": "<jwt>", "token_type": "bearer" }
+```
+
+Tokens are HS256-signed and expire after 7 days.
+
+### Current user
+
+`GET /auth/me` (requires bearer token)
+
+Returns the authenticated user.
+
+### OAuth
+
+`GET /auth/oauth/{provider}` — redirects to Google or GitHub (providers: `google`, `github`).
+
+`GET /auth/oauth/{provider}/callback` — exchanges the provider code, links/creates the user, and redirects to `{FRONTEND_URL}/auth/callback?token=<jwt>`.
+
+`GET /auth/providers` — lists providers and whether each is configured.
+
+OAuth is enabled only when the matching client ID/secret is set in `backend/.env`. The callback URL to register with the provider is `{BASE_URL}/auth/oauth/{provider}/callback`. The flow uses a short-lived signed `state` value to prevent CSRF.
+
+### Logout
+
+`POST /auth/logout` — stateless; the client discards its token.
+
 
 ## Error Responses
 
@@ -48,6 +101,10 @@ Rate limits are applied per client IP. Response headers include:
 
 ## Endpoints
 
+### Auth
+
+See [Authentication](#authentication) above for `/auth/*` endpoints.
+
 ### Health
 
 `GET /health`
@@ -70,7 +127,7 @@ Validates file type (extension + magic bytes), extracts text, stores the documen
 
 `POST /api/ingest/text`
 
-Body: `{ "text": "..." }` (form-encoded)
+Form: `text=...`
 
 Stores pasted text as a document.
 

@@ -1,17 +1,13 @@
-"""In-memory fixed-window rate limiting middleware.
+"""Rate limiting middleware.
 
-Keyed by client IP (and optional API key header). Stricter limits on
-ingestion/analysis endpoints, looser on health/history. Returns 429 with
-Retry-After header and structured error body.
-
-Note: For multi-worker production deployments, replace with Redis-backed
-limiting (e.g., slowapi + Redis).
+Supports in-memory (default, single-worker) and Redis-backed (multi-worker)
+rate limiting. Falls back gracefully to in-memory if Redis is unavailable.
 """
 
 import time
-from collections import defaultdict
+import time
 from threading import Lock
-from typing import Callable, Dict, Tuple
+from typing import Callable, Optional
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -29,18 +25,75 @@ class _Window:
         self.reset_at = reset_at
 
 
-class RateLimitingMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app: Callable):
-        super().__init__(app)
-        self._buckets: Dict[Tuple[str, str], _Window] = {}
-        self._lock = Lock()
+class _RedisClient:
+    """Lazy Redis client that connects on first use."""
 
-    # route path prefix -> limit per minute
-    _ROUTE_LIMITS = {
-        "/api/ingest": None,  # set from settings at dispatch
-        "/api/analyze": None,
-        "/api/chat": None,
-    }
+    def __init__(self, url: Optional[str]):
+        self.url = url
+        self._client: Optional[object] = None
+        self._attempted = False
+
+    def _connect(self) -> Optional[object]:
+        if self._attempted:
+            return self._client
+        self._attempted = True
+        if not self.url:
+            return None
+        try:
+            import redis as redis_lib
+
+            self._client = redis_lib.Redis.from_url(self.url, decode_responses=True)
+            # Test connection
+            self._client.ping()
+        except Exception:
+            self._client = None
+        return self._client
+
+    def get(self, key: str) -> Optional[int]:
+        client = self._connect()
+        if client is None:
+            return None
+        try:
+            val = client.get(key)
+            return int(val) if val is not None else None
+        except Exception:
+            return None
+
+    def incr(self, key: str, ttl: int) -> int:
+        client = self._connect()
+        if client is None:
+            return -1  # signal fallback to in-memory
+        try:
+            pipe = client.pipeline()
+            pipe.incr(key)
+            pipe.expire(key, ttl)
+            results = pipe.execute()
+            return results[0]
+        except Exception:
+            return -1
+
+
+class RateLimitingMiddleware(BaseHTTPMiddleware):
+    """Fixed-window rate limiter with Redis backend and in-memory fallback.
+
+    Keyed by client IP (+ optional API key header). Returns 429 with
+    Retry-After header when the limit is exceeded.
+    """
+
+    def __init__(self, app):
+        super().__init__(app)
+        self._buckets: dict[tuple[str, str], _Window] = {}
+        self._lock = Lock()
+        self._redis: Optional[_RedisClient] = None
+        self._redis_available = False
+
+    def _get_redis(self) -> Optional[_RedisClient]:
+        if self._redis is None:
+            self._redis = _RedisClient(settings.redis_url)
+            # Test connection once
+            if self._redis._connect() is not None:
+                self._redis_available = True
+        return self._redis if self._redis_available else None
 
     def _client_key(self, request: Request) -> str:
         forwarded = request.headers.get("x-forwarded-for")
@@ -49,7 +102,7 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
         return f"{ip}:{api_key}"
 
     def _limit_for_path(self, path: str) -> int:
-        for prefix, _ in self._ROUTE_LIMITS.items():
+        for prefix in ("/api/ingest", "/api/analyze", "/api/chat"):
             if path.startswith(prefix):
                 if prefix == "/api/ingest":
                     return settings.rate_limit_ingest
@@ -59,8 +112,27 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
                     return settings.rate_limit_chat
         return settings.rate_limit_default
 
-    def _check(self, key: str, limit: int) -> Tuple[bool, int, float]:
-        """Return (allowed, remaining, reset_at)."""
+    def _check_redis(self, key: str, limit: int) -> Optional[tuple[bool, int, float]]:
+        """Check rate limit using Redis. Returns None if Redis unavailable."""
+        redis_client = self._get_redis()
+        if redis_client is None:
+            return None
+        now = time.time()
+        window_key = f"rate:{key}:{int(now // 60)}"
+        try:
+            remaining = redis_client.incr(window_key, 60)
+            if remaining == -1:
+                return None  # Redis error, fall back to in-memory
+            current_count = remaining
+            reset_at = (int(now // 60) + 1) * 60
+            allowed = current_count <= limit
+            remaining_allow = max(limit - current_count, 0)
+            return allowed, remaining_allow, reset_at
+        except Exception:
+            return None
+
+    def _check_memory(self, key: str, limit: int) -> tuple[bool, int, float]:
+        """Check rate limit using in-memory fixed window."""
         now = time.time()
         with self._lock:
             window = self._buckets.get(key)
@@ -72,8 +144,14 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
             window.count += 1
             return True, limit - window.count, window.reset_at
 
-    async def dispatch(self, request: Request, call_next: Callable) -> Response:
-        # Skip rate limiting for health in a way that's still tracked separately
+    def _check(self, key: str, limit: int) -> tuple[bool, int, float]:
+        """Check rate limit: try Redis first, fall back to in-memory."""
+        result = self._check_redis(key, limit)
+        if result is not None:
+            return result
+        return self._check_memory(key, limit)
+
+    async def dispatch(self, request: Request, call_next) -> Response:
         path = request.url.path
         key = self._client_key(request)
         limit = self._limit_for_path(path)

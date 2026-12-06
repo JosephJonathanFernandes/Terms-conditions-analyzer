@@ -1,16 +1,26 @@
 """Report / PDF export endpoints."""
 
-from fastapi import APIRouter, HTTPException
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
+
+from app.api.deps import get_optional_user
+from app.models.user import User
 from app.services import analysis_service
 
 router = APIRouter()
 
 
 @router.get("/report/{analysis_id}/pdf", tags=["report"])
-async def report_pdf(analysis_id: int):
+async def report_pdf(
+    analysis_id: int,
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     try:
-        report = analysis_service.get_report(analysis_id)
+        report = analysis_service.get_report(
+            analysis_id, owner_id=current_user.id if current_user else None
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 

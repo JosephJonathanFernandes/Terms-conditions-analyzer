@@ -1,13 +1,8 @@
-"""Pytest configuration: test database + TestClient fixtures.
-
-Sets DATABASE_URL to a temp SQLite file before test modules import the app,
-so the app config (loaded via lru_cache) picks up the test database.
-Tables are created once in pytest_configure; TestClient does not re-create
-them (avoids SQLite write-lock conflicts with the app startup event).
-"""
+"""Pytest configuration: test database + TestClient fixtures."""
 
 import os
 import tempfile
+import sqlite3
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,21 +16,22 @@ def pytest_configure(config):
     os.environ["DATABASE_URL"] = f"sqlite:///{_TEST_DB_PATH}"
     os.environ["APP_ENV"] = "testing"
     os.environ["DEBUG"] = "true"
-    # Set very high rate limits for tests so normal ingestion tests aren't
-    # blocked by rate-limiter state from other tests.
     os.environ["RATE_LIMIT_INGEST"] = "10000"
     os.environ["RATE_LIMIT_ANALYZE"] = "10000"
     os.environ["RATE_LIMIT_CHAT"] = "10000"
     os.environ["RATE_LIMIT_DEFAULT"] = "10000"
     os.environ["RATE_LIMIT_HEALTH"] = "10000"
 
-    # Clear cached settings so app.config reloads with test env vars.
     import app.config as config_module
 
     config_module.get_settings.cache_clear()
 
-    # Create tables once before any test imports the app.
+    # Import all models so they're registered with Base.metadata
     from app.database.base import Base, engine
+    from app.models.document import Document  # noqa: F401
+    from app.models.analysis import Analysis  # noqa: F401
+    from app.models.clause import Clause  # noqa: F401
+    from app.models.user import User  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 
@@ -50,28 +46,36 @@ def client():
 
 @pytest.fixture
 def clean_db(client):
-    """Delete all documents and analyses before/after each test for isolation."""
+    """Remove all rows before a test so each test starts from a known state.
+
+    Depends on ``client`` so the app startup has already created the tables.
+    """
     from app.database.base import SessionLocal
+    from app.models.clause import Clause
     from app.models.analysis import Analysis
     from app.models.document import Document
+    from app.models.user import User
 
     db = SessionLocal()
     try:
+        # Child rows first to satisfy foreign keys.
+        db.query(Clause).delete()
         db.query(Analysis).delete()
         db.query(Document).delete()
+        db.query(User).delete()
         db.commit()
-    except Exception:
-        db.rollback()
     finally:
         db.close()
     yield
+
+
+@pytest.fixture
+def db_session(client):
+    """Provide a clean session for each test (tables created by client fixture)."""
+    from app.database.base import SessionLocal
     db = SessionLocal()
     try:
-        db.query(Analysis).delete()
-        db.query(Document).delete()
-        db.commit()
-    except Exception:
-        db.rollback()
+        yield db
     finally:
         db.close()
 

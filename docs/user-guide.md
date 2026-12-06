@@ -80,7 +80,19 @@ Download a PDF report containing:
 - All detected clauses with explanations
 - Disclaimer (not legal advice)
 
+## Accounts & Sign-in
+
+ClauseClear can be used without an account, but signing in gives you a private, persistent workspace:
+
+- **Create an account** with an email and a password of at least 8 characters.
+- **Sign in with Google or GitHub** when the deployment has OAuth configured.
+- Your documents and analyses are linked to your account and are not visible to other users.
+- The **History** and **Documents** pages require sign-in.
+- Use **Sign out** in the navigation bar to end your session.
+
 ## History & Document Management
+
+Sign in to access these features:
 
 - View all previous analyses
 - Reopen any past analysis

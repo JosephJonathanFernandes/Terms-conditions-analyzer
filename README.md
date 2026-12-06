@@ -32,7 +32,8 @@
 | **🔄 Document Comparison** | Compare two versions — see added, removed, and modified clauses |
 | **📥 Export** | Download analysis as PDF, JSON, or TXT |
 | **🗂️ History** | View, reopen, delete, and export previous analyses |
-| **🔒 Security** | SSRF protection, file magic-byte validation, HTML sanitization, prompt-injection guards |
+| **🔐 Accounts & OAuth** | Email/password accounts with JWT sessions, plus optional Google/GitHub sign-in; history and documents are scoped per user |
+| **🔒 Security** | SSRF protection, file magic-byte validation, HTML sanitization, prompt-injection guards, bcrypt password hashing |
 | **⚡ CPU-Friendly** | Rule-based by default — works offline, no GPU, no paid API required |
 
 ---
@@ -88,11 +89,12 @@ Open **http://localhost:5173** in your browser. The backend health check is at *
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      Frontend (React + Vite)                │
-│  Landing | Analysis | Results | Q&A | Compare | History     │
+│  Landing | Analysis | Results | Q&A | Compare | Auth | Docs │
 └──────────────────┬──────────────────────────────────────────┘
                    │ HTTPS/JSON (CORS-restricted, rate-limited)
 ┌──────────────────▼──────────────────────────────────────────┐
 │                    Backend (FastAPI + SQLAlchemy)           │
+│  /auth/register  /auth/login  /auth/oauth/{provider}        │
 │  /api/ingest   /api/analyze   /api/chat                     │
 │  /api/compare  /api/history   /api/documents                │
 │  /api/export   /api/report    /health                       │
@@ -118,9 +120,19 @@ Open **http://localhost:5173** in your browser. The backend health check is at *
                │
     ┌──────────▼──────────────────────────────────────────┐
     │                      SQLite                           │
-    │  documents, analyses, clauses (PostgreSQL-swappable)  │
+    │  users, documents, analyses, clauses                 │
+    │  (PostgreSQL-swappable, Alembic migrations)          │
     └──────────────────────────────────────────────────────┘
 ```
+
+### Authentication
+
+ClauseClear works anonymously, and accounts are optional:
+
+- **Email/password** — `POST /auth/register` and `POST /auth/login` issue a 7-day HS256 JWT. Passwords are hashed with bcrypt.
+- **OAuth** — set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and/or `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` in `backend/.env`. Register the redirect URI `{BASE_URL}/auth/oauth/{provider}/callback` with each provider.
+- **Scoping** — documents and analyses created while signed in are tied to that user. Anonymous data is stored with no owner. The History and Documents pages require sign-in, and the API returns only the caller's records.
+- **Token storage** — the frontend keeps the JWT in `localStorage` and sends it as `Authorization: Bearer <token>`. Signing out clears it immediately; server-side revocation is unnecessary because tokens are stateless and short-lived.
 
 ### AI Modes
 
@@ -135,7 +147,7 @@ Set `LLM_PROVIDER=ollama` or `openai-compatible` in `.env` to enable AI-assisted
 
 ## 🧪 Testing
 
-### Backend (70 tests)
+### Backend (87 tests)
 
 ```powershell
 cd backend
@@ -182,6 +194,7 @@ ClauseClear treats all extracted website and document content as **untrusted dat
 - **Prompt Injection Guards** — system instructions separated from document content
 - **Secure Error Handling** — no stack traces leaked to clients
 - **Secrets via Environment Variables** — no hardcoded API keys
+- **Password & Session Security** — bcrypt hashing, signed 7-day JWTs, and short-lived signed OAuth state (CSRF protection)
 
 See [`docs/threat-model.md`](./docs/threat-model.md) for the full threat model.
 

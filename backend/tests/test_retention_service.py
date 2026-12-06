@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 import uuid
 import os
+import shutil
 
 import pytest
 from sqlalchemy import create_engine
@@ -12,6 +13,7 @@ from app.database.base import Base
 from app.models.document import Document
 from app.models.analysis import Analysis
 from app.models.clause import Clause  # noqa: F401
+from app.models.user import User  # noqa: F401
 from app.services.retention_service import run_retention_sweep
 
 
@@ -24,11 +26,7 @@ def db_session():
     """Unique file-based SQLite database per test."""
     path = f"test_retention_{uuid.uuid4().hex}.db"
     test_engine = create_engine(f"sqlite:///{path}")
-    # Create all tables, ignoring "already exists" errors from shared metadata
-    try:
-        Base.metadata.create_all(bind=test_engine)
-    except Exception:
-        pass
+    Base.metadata.create_all(bind=test_engine)
     TestSessionLocal = sessionmaker(bind=test_engine)
     db = TestSessionLocal()
     try:
@@ -41,12 +39,9 @@ def db_session():
             pass
 
 
-import uuid  # noqa: E402
-
-
 def test_retention_disabled_when_zero(db_session):
     result = run_retention_sweep(db=db_session, retention_days=0)
-    assert result["documents_deleted"] == 0
+    assert result["document_count"] == 0
     assert result["message"] == "Retention is disabled (DOCUMENT_RETENTION_DAYS <= 0)."
 
 
@@ -91,8 +86,8 @@ def test_retention_sweep_deletes_expired(db_session):
 
     result = run_retention_sweep(db=db_session, retention_days=30)
 
-    assert result["documents_deleted"] == 1
-    assert result["analyses_deleted"] == 1
+    assert result["document_count"] == 1
+    assert result["analysis_count"] == 1
     assert result["dry_run"] is False
 
     assert db_session.query(Document).filter(Document.id == old_doc.id).first() is None
@@ -124,7 +119,7 @@ def test_retention_sweep_dry_run(db_session):
     result = run_retention_sweep(db=db_session, retention_days=30, dry_run=True)
 
     assert result["dry_run"] is True
-    assert result["documents_would_delete"] == 1
+    assert result["document_count"] == 1
     assert (
         db_session.query(Document).filter(Document.id == old_doc.id).first()
         is not None
@@ -148,8 +143,8 @@ def test_retention_sweep_no_expired(db_session):
 
     result = run_retention_sweep(db=db_session, retention_days=30)
 
-    assert result["documents_deleted"] == 0
-    assert result["analyses_deleted"] == 0
+    assert result["document_count"] == 0
+    assert result["analysis_count"] == 0
 
 
 def test_retention_sweep_no_retention_date(db_session):
@@ -170,5 +165,5 @@ def test_retention_sweep_no_retention_date(db_session):
 
     result = run_retention_sweep(db=db_session, retention_days=30)
 
-    assert result["documents_deleted"] == 0
+    assert result["document_count"] == 0
     assert db_session.query(Document).filter(Document.id == doc.id).first() is not None

@@ -16,6 +16,7 @@ from app.services.simplification_service import simplify
 from app.services.rag_service import answer_question as rag_answer
 from app.services.comparison_service import compare as svc_compare
 from app.services.report_service import build_report
+from app.services.metrics_service import record_analysis, record_clause
 
 
 def _llm_available() -> bool:
@@ -81,12 +82,22 @@ def _serialize(analysis: Analysis, clauses: list) -> dict:
     }
 
 
-def run_analysis(document_id: int, explanation_level: str = "standard") -> dict:
+def run_analysis(
+    document_id: int, explanation_level: str = "standard", owner_id: Optional[int] = None
+) -> dict:
     """Run full analysis pipeline on a document."""
     with session_scope() as db:
         document = db.query(Document).filter(Document.id == document_id).first()
         if not document:
             raise ValueError(f"Document {document_id} not found")
+        if owner_id is not None and document.owner_id not in (None, owner_id):
+            raise ValueError(f"Document {document_id} not found")
+        if owner_id is None and document.owner_id is not None:
+            raise ValueError(f"Document {document_id} not found")
+        if owner_id is not None and document.owner_id is None:
+            # Claim an anonymously-ingested document when a signed-in user
+            # analyzes it, keeping documents and analyses consistently scoped.
+            document.owner_id = owner_id
 
         text = document.extracted_text or ""
         if not text:
@@ -98,6 +109,7 @@ def run_analysis(document_id: int, explanation_level: str = "standard") -> dict:
             status=AnalysisStatus.pending.value,
             explanation_level=explanation_level,
             llm_mode="ai" if _llm_available() else "rule-based",
+            owner_id=owner_id if owner_id is not None else document.owner_id,
         )
         db.add(analysis)
         db.flush()  # get analysis.id within the transaction
@@ -130,6 +142,7 @@ def run_analysis(document_id: int, explanation_level: str = "standard") -> dict:
                 )
                 db.add(clause)
                 clauses_out.append(clause)
+                record_clause(category=det["category"], risk_level=risk["risk_level"])
 
             distribution = compute_distribution([{"risk_level": c.risk_level} for c in clauses_out])
 
@@ -141,27 +154,41 @@ def run_analysis(document_id: int, explanation_level: str = "standard") -> dict:
             analysis.risk_distribution_json = json.dumps(distribution)
             db.flush()
 
+            record_analysis(llm_mode=analysis.llm_mode, status=analysis.status)
+
             return _serialize(analysis, clauses_out)
 
         except Exception as exc:
             analysis.status = AnalysisStatus.failed.value
             db.flush()
+            record_analysis(llm_mode=analysis.llm_mode, status=analysis.status)
             raise RuntimeError(f"Analysis pipeline failed: {exc}") from exc
 
 
-def get_analysis(analysis_id: int) -> Optional[dict]:
+def _owned_analysis_query(db: Session, owner_id: Optional[int]):
+    query = db.query(Analysis)
+    if owner_id is None:
+        return query.filter(Analysis.owner_id.is_(None))
+    return query.filter(Analysis.owner_id == owner_id)
+
+
+def get_analysis(analysis_id: int, owner_id: Optional[int] = None) -> Optional[dict]:
     with SessionLocal() as db:
-        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
         if not analysis:
             return None
         clauses = db.query(Clause).filter(Clause.analysis_id == analysis_id).all()
         return _serialize(analysis, clauses)
 
 
-def list_history() -> list:
+def list_history(owner_id: Optional[int] = None) -> list:
     with SessionLocal() as db:
         analyses = (
-            db.query(Analysis)
+            _owned_analysis_query(db, owner_id)
             .join(Document, Analysis.document_id == Document.id)
             .order_by(Analysis.created_at.desc())
             .all()
@@ -180,9 +207,13 @@ def list_history() -> list:
         return result
 
 
-def delete_analysis(analysis_id: int) -> bool:
+def delete_analysis(analysis_id: int, owner_id: Optional[int] = None) -> bool:
     with SessionLocal() as db:
-        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
         if not analysis:
             return False
         db.delete(analysis)
@@ -190,9 +221,13 @@ def delete_analysis(analysis_id: int) -> bool:
         return True
 
 
-def chat(analysis_id: int, question: str) -> dict:
+def chat(analysis_id: int, question: str, owner_id: Optional[int] = None) -> dict:
     with SessionLocal() as db:
-        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
         if not analysis:
             raise ValueError("Analysis not found")
         clauses = db.query(Clause).filter(Clause.analysis_id == analysis_id).all()
@@ -208,10 +243,20 @@ def chat(analysis_id: int, question: str) -> dict:
         return rag_answer(question, clause_dicts)
 
 
-def compare_analyses(analysis_id_a: int, analysis_id_b: int) -> dict:
+def compare_analyses(
+    analysis_id_a: int, analysis_id_b: int, owner_id: Optional[int] = None
+) -> dict:
     with SessionLocal() as db:
-        a = db.query(Analysis).filter(Analysis.id == analysis_id_a).first()
-        b = db.query(Analysis).filter(Analysis.id == analysis_id_b).first()
+        a = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id_a)
+            .first()
+        )
+        b = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id_b)
+            .first()
+        )
         if not a or not b:
             raise ValueError("One or both analyses not found")
         a_data = _serialize(a, db.query(Clause).filter(Clause.analysis_id == a.id).all())
@@ -219,9 +264,13 @@ def compare_analyses(analysis_id_a: int, analysis_id_b: int) -> dict:
         return svc_compare(a_data, b_data)
 
 
-def get_report(analysis_id: int) -> dict:
+def get_report(analysis_id: int, owner_id: Optional[int] = None) -> dict:
     with SessionLocal() as db:
-        analysis = db.query(Analysis).filter(Analysis.id == analysis_id).first()
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
         if not analysis:
             raise ValueError("Analysis not found")
         document = db.query(Document).filter(Document.id == analysis.document_id).first()

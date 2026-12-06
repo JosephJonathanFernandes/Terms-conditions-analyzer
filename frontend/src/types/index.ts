@@ -108,3 +108,17 @@ export interface DocumentListItem {
   retention_delete_at: string | null;
   has_analysis: boolean;
 }
+
+export interface User {
+  id: number;
+  email: string;
+  username: string | null;
+  is_active: boolean;
+  role: string;
+  oauth_provider: string | null;
+}
+
+export interface OAuthProvider {
+  name: string;
+  configured: boolean;
+}

@@ -1,13 +1,12 @@
 """Document retention sweep service.
 
 Deletes documents and their associated analyses/clauses once they pass the
-configured retention date (DOCUMENT_RETENTION_DAYS). Designed to be run as a
-scheduled CLI command or cron job.
+configured retention date. Designed to be run as a scheduled CLI command or
+cron job.
 """
 
 from __future__ import annotations
 
-import logging
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -15,9 +14,6 @@ from sqlalchemy.orm import Session
 
 from app.database.base import SessionLocal
 from app.models.document import Document
-from app.models.analysis import Analysis
-
-logger = logging.getLogger("clauseclear")
 
 
 def _parse_utc(value) -> Optional[datetime]:
@@ -25,7 +21,6 @@ def _parse_utc(value) -> Optional[datetime]:
     if value is None:
         return None
     if isinstance(value, str):
-        # SQLAlchemy returns ISO strings for SQLite; normalize 'Z' and offsets.
         value = value.replace("Z", "+00:00")
         dt = datetime.fromisoformat(value)
     else:
@@ -40,17 +35,21 @@ def run_retention_sweep(
     retention_days: Optional[int] = None,
     dry_run: bool = False,
 ) -> dict:
-    """Delete documents and analyses past their retention date.
+    """Delete documents whose ``retention_delete_at`` has passed.
+
+    ``retention_delete_at`` is an absolute UTC timestamp written at ingestion
+    time (upload time + configured retention window), so the sweep compares it
+    directly against "now" rather than recomputing a window.
 
     Args:
-        db: Optional existing SQLAlchemy session. If None, a new one is created.
-        retention_days: Override the configured retention days. If None, uses
-            DOCUMENT_RETENTION_DAYS from settings.
+        db: Existing SQLAlchemy session. If None, a new one is created.
+        retention_days: Override configured retention days. A value <= 0
+            disables the sweep. If None, uses DOCUMENT_RETENTION_DAYS.
         dry_run: If True, only reports what would be deleted without deleting.
 
     Returns:
-        A dict with counts of documents and analyses deleted (or would-be
-        deleted in dry-run mode).
+        Dict with document_count, analysis_count, clause_count, dry_run flag,
+        cutoff_utc timestamp, and optionally document details.
     """
     from app.config import settings
 
@@ -59,13 +58,14 @@ def run_retention_sweep(
 
     if retention_days <= 0:
         return {
-            "documents_deleted": 0,
-            "analyses_deleted": 0,
+            "document_count": 0,
+            "analysis_count": 0,
+            "clause_count": 0,
             "dry_run": dry_run,
             "message": "Retention is disabled (DOCUMENT_RETENTION_DAYS <= 0).",
         }
 
-    cutoff = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc)
 
     own_session = False
     if db is None:
@@ -73,30 +73,32 @@ def run_retention_sweep(
         own_session = True
 
     try:
-        # Find documents past retention.
         candidates = (
             db.query(Document)
             .filter(Document.retention_delete_at.isnot(None))
             .all()
         )
 
-        docs_to_delete = []
-        analyses_to_delete = []
+        expired = []
+        analysis_count = 0
+        clause_count = 0
 
         for doc in candidates:
             delete_at = _parse_utc(doc.retention_delete_at)
-            if delete_at is None or delete_at <= cutoff:
-                docs_to_delete.append(doc)
-                # Count analyses that would cascade-delete with the document.
-                if doc.analysis:
-                    analyses_to_delete.append(doc.analysis)
+            if delete_at is None or delete_at > now:
+                continue
+            expired.append(doc)
+            if doc.analysis is not None:
+                analysis_count += 1
+                clause_count += len(doc.analysis.clauses)
 
         if dry_run:
             return {
-                "documents_would_delete": len(docs_to_delete),
-                "analyses_would_delete": len(analyses_to_delete),
+                "document_count": len(expired),
+                "analysis_count": analysis_count,
+                "clause_count": clause_count,
                 "dry_run": True,
-                "cutoff_utc": cutoff.isoformat(),
+                "cutoff_utc": now.isoformat(),
                 "documents": [
                     {
                         "id": d.id,
@@ -105,33 +107,21 @@ def run_retention_sweep(
                         if d.retention_delete_at
                         else None,
                     }
-                    for d in docs_to_delete
+                    for d in expired
                 ],
             }
 
-        documents_deleted = 0
-        analyses_deleted = 0
-
-        for doc in docs_to_delete:
-            analyses_deleted += 1 if doc.analysis else 0
+        for doc in expired:
             db.delete(doc)
-            documents_deleted += 1
 
         db.commit()
 
-        logger.info(
-            "Retention sweep complete: deleted %d document(s) and %d analysis(es) "
-            "older than %s",
-            documents_deleted,
-            analyses_deleted,
-            cutoff.isoformat(),
-        )
-
         return {
-            "documents_deleted": documents_deleted,
-            "analyses_deleted": analyses_deleted,
+            "document_count": len(expired),
+            "analysis_count": analysis_count,
+            "clause_count": clause_count,
             "dry_run": False,
-            "cutoff_utc": cutoff.isoformat(),
+            "cutoff_utc": now.isoformat(),
         }
     finally:
         if own_session:

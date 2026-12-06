@@ -45,15 +45,21 @@
 - Document CRUD router (list, get, delete, export)
 - Failure status for failed extractions (no unhandled exceptions)
 - Content-hash deduplication short-circuit
-- 72 backend pytest tests, 19 frontend Vitest tests
+- 87 backend pytest tests, 19 frontend Vitest tests
 - Playwright E2E test suite (4 test files)
 - Deployment guide, testing guide, user guide, API docs
 - `.env.example` for backend and frontend
 - Docker deployment guidance
 
-## Phase 8: Future Enhancements (Backlog)
+## Phase 8: Accounts & Authentication — Complete
+- Email/password registration and login (bcrypt hashing, HS256 JWTs)
+- Optional Google/GitHub OAuth with short-lived signed CSRF state
+- Per-user scoping for documents, analyses, history, exports, chat, comparison, and reports
+- Login/register/callback UI, token persistence, gated History and Documents pages
+- 87 backend pytest tests, 19 frontend Vitest tests
+
+## Phase 9: Future Enhancements (Backlog)
 - Multi-worker Redis-backed rate limiting
-- OAuth / user authentication
 - Multi-language support
 - Scheduled retention sweep CLI
 - Prometheus metrics endpoint

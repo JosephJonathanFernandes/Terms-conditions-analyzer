@@ -27,6 +27,7 @@ class Analysis(Base):
     explanation_level: Mapped[str] = mapped_column(String(20), nullable=False, default="standard")
     llm_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="rule-based")  # ai | rule-based
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    owner_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
 
     document: Mapped["Document"] = relationship("Document", back_populates="analysis")
     clauses: Mapped[list["Clause"]] = relationship(
@@ -35,4 +36,5 @@ class Analysis(Base):
 
     __table_args__ = (
         Index("ix_analyses_document_created", "document_id", "created_at"),
+        Index("ix_analyses_owner_id", "owner_id"),
     )

@@ -1,9 +1,11 @@
 """ClauseClear FastAPI application entry point."""
 
+import time
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.status import (
     HTTP_400_BAD_REQUEST,
@@ -15,10 +17,46 @@ from starlette.status import (
 )
 
 from app.config import settings, validate_production_settings
-from app.api import health, ingestion, analysis, chat, comparison, history, report, documents
+from app.api import auth, health, ingestion, analysis, chat, comparison, history, report, documents
+from app.models.user import User  # noqa: F401  (ensures users table is registered)
 from app.middleware.errors import ErrorHandlingMiddleware
 from app.middleware.rate_limiting import RateLimitingMiddleware
+from app.services.metrics_service import (
+    record_request,
+    record_analysis,
+    record_ingestion,
+    set_active_analyses,
+    set_total_analyses,
+    set_total_documents,
+    metrics_output,
+)
 from app.database.base import dispose_engine
+
+
+class MetricsMiddleware:
+    """Middleware to record request metrics for Prometheus."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope["method"]
+        path = scope["path"]
+        start_time = time.time()
+
+        async def send_wrapper(message):
+            if message["type"] == "http.response.start":
+                status = str(message["status"])
+                duration = time.time() - start_time
+                record_request(method, path, status, duration)
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)
+
 
 app = FastAPI(
     title="ClauseClear",
@@ -38,11 +76,15 @@ app.add_middleware(
 # Rate limiting (after CORS).
 app.add_middleware(RateLimitingMiddleware)
 
+# Metrics middleware (after rate limiting).
+app.add_middleware(MetricsMiddleware)
+
 # Global error handling (outermost business-logic wrapper).
 app.add_middleware(ErrorHandlingMiddleware)
 
 # Routers.
 app.include_router(health.router)
+app.include_router(auth.router)
 app.include_router(ingestion.router, prefix="/api")
 app.include_router(analysis.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
@@ -134,3 +176,10 @@ def root():
         "docs": "/docs",
         "health": "/health",
     }
+
+
+@app.get("/metrics", tags=["monitoring"])
+def metrics():
+    """Prometheus metrics endpoint."""
+    output, content_type = metrics_output()
+    return PlainTextResponse(content=output, media_type=content_type)

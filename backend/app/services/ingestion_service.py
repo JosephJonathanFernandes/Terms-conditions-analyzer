@@ -24,6 +24,7 @@ from app.security.files import (
     remove_temp_file,
 )
 from app.config import settings
+from app.services.metrics_service import record_ingestion
 
 
 def compute_content_hash(text: str) -> str:
@@ -52,6 +53,7 @@ def _create_document_record(
     extraction_warnings: Optional[list] = None,
     status: str = DocumentStatus.extracted.value,
     failure_reason: Optional[str] = None,
+    owner_id: Optional[int] = None,
 ) -> Document:
     document = Document(
         filename=filename,
@@ -69,6 +71,7 @@ def _create_document_record(
         extraction_warnings_json=json.dumps(extraction_warnings or []),
         downloaded_at=datetime.utcnow() if status == DocumentStatus.extracted.value else None,
         retention_delete_at=_retention_delete_at(),
+        owner_id=owner_id,
     )
     db.add(document)
     db.commit()
@@ -87,7 +90,7 @@ def _ingest_result_to_dict(result: dict) -> dict:
     }
 
 
-def ingest_url(url: str, db: Session) -> dict:
+def ingest_url(url: str, db: Session, owner_id: Optional[int] = None) -> dict:
     """Ingest a website URL: validate, extract, store document."""
     result: ExtractionResult = extract_url(url)
     if not result.text or not result.text.strip():
@@ -96,7 +99,11 @@ def ingest_url(url: str, db: Session) -> dict:
     content_hash = compute_content_hash(result.text)
 
     # Short-circuit: return existing document if content hash matches.
-    existing = db.query(Document).filter(Document.content_hash == content_hash).first()
+    existing = (
+        db.query(Document)
+        .filter(Document.content_hash == content_hash, Document.owner_id == owner_id)
+        .first()
+    )
     if existing:
         return _ingest_result_to_dict({
             "document_id": existing.id,
@@ -124,7 +131,10 @@ def ingest_url(url: str, db: Session) -> dict:
         page_count=None,
         language=result.metadata.get("language") if result.metadata else None,
         extraction_warnings=warnings,
+        owner_id=owner_id,
     )
+
+    record_ingestion(source_type=document.source_type, status=document.status)
 
     return _ingest_result_to_dict({
         "document_id": document.id,
@@ -136,7 +146,13 @@ def ingest_url(url: str, db: Session) -> dict:
     })
 
 
-def ingest_file(file_bytes: bytes, filename: str, db: Session) -> dict:
+def ingest_file(
+    file_bytes: bytes,
+    filename: str,
+    db: Session,
+    ocr_language: str = "eng",
+    owner_id: Optional[int] = None,
+) -> dict:
     """Ingest an uploaded file: validate, extract, store document."""
     ok, error = validate_extension(filename)
     if not ok:
@@ -159,7 +175,9 @@ def ingest_file(file_bytes: bytes, filename: str, db: Session) -> dict:
     try:
         with open(temp_path, "rb") as f:
             temp_bytes = f.read()
-        result: ExtractionResult = extract_file(temp_bytes, filename)
+        result: ExtractionResult = extract_file(
+            temp_bytes, filename, ocr_language=ocr_language
+        )
     finally:
         remove_temp_file(temp_path)
 
@@ -177,7 +195,9 @@ def ingest_file(file_bytes: bytes, filename: str, db: Session) -> dict:
             metadata={},
             status=DocumentStatus.failed.value,
             failure_reason="No text could be extracted from the file.",
+            owner_id=owner_id,
         )
+        record_ingestion(source_type=SourceType.file.value, status=document.status)
         return _ingest_result_to_dict({
             "document_id": document.id,
             "status": document.status,
@@ -189,8 +209,13 @@ def ingest_file(file_bytes: bytes, filename: str, db: Session) -> dict:
 
     content_hash = compute_content_hash(result.text)
 
-    existing = db.query(Document).filter(Document.content_hash == content_hash).first()
+    existing = (
+        db.query(Document)
+        .filter(Document.content_hash == content_hash, Document.owner_id == owner_id)
+        .first()
+    )
     if existing:
+        record_ingestion(source_type=existing.source_type, status=existing.status)
         return _ingest_result_to_dict({
             "document_id": existing.id,
             "status": existing.status,
@@ -216,7 +241,10 @@ def ingest_file(file_bytes: bytes, filename: str, db: Session) -> dict:
         metadata=result.metadata,
         page_count=result.page_count,
         extraction_warnings=warnings,
+        owner_id=owner_id,
     )
+
+    record_ingestion(source_type=document.source_type, status=document.status)
 
     return _ingest_result_to_dict({
         "document_id": document.id,
@@ -228,7 +256,12 @@ def ingest_file(file_bytes: bytes, filename: str, db: Session) -> dict:
     })
 
 
-def ingest_text(text: str, db: Session, filename: str = "pasted_text.txt") -> dict:
+def ingest_text(
+    text: str,
+    db: Session,
+    filename: str = "pasted_text.txt",
+    owner_id: Optional[int] = None,
+) -> dict:
     """Ingest pasted raw text."""
     from app.utils.text import truncate
 
@@ -238,8 +271,13 @@ def ingest_text(text: str, db: Session, filename: str = "pasted_text.txt") -> di
     cleaned = truncate(text.strip(), settings.max_extracted_chars)
     content_hash = compute_content_hash(cleaned)
 
-    existing = db.query(Document).filter(Document.content_hash == content_hash).first()
+    existing = (
+        db.query(Document)
+        .filter(Document.content_hash == content_hash, Document.owner_id == owner_id)
+        .first()
+    )
     if existing:
+        record_ingestion(source_type=existing.source_type, status=existing.status)
         return _ingest_result_to_dict({
             "document_id": existing.id,
             "status": existing.status,
@@ -259,7 +297,10 @@ def ingest_text(text: str, db: Session, filename: str = "pasted_text.txt") -> di
         mime_type="text/plain",
         extracted_text=cleaned,
         metadata={},
+        owner_id=owner_id,
     )
+
+    record_ingestion(source_type=document.source_type, status=document.status)
 
     return _ingest_result_to_dict({
         "document_id": document.id,
@@ -271,7 +312,9 @@ def ingest_text(text: str, db: Session, filename: str = "pasted_text.txt") -> di
     })
 
 
-def ingest_upload_file_streaming(upload_file, db: Session) -> dict:
+def ingest_upload_file_streaming(
+    upload_file, db: Session, ocr_language: str = "eng", owner_id: Optional[int] = None
+) -> dict:
     """Ingest an UploadFile by streaming to disk (enforces size while streaming).
 
     This avoids reading very large files entirely into memory.
@@ -286,7 +329,9 @@ def ingest_upload_file_streaming(upload_file, db: Session) -> dict:
 
     ext = _os.path.splitext(filename)[1].lower()
     max_bytes = settings.max_upload_size_mb * 1024 * 1024
-    temp_fd, temp_path = tempfile.mkstemp(prefix="clauseclear_upload_", suffix=f"_{filename}")
+    temp_fd, temp_path = tempfile.mkstemp(
+        prefix="clauseclear_upload_", suffix=f"_{filename}"
+    )
     total = 0
     try:
         with _os.fdopen(temp_fd, "wb") as f:
@@ -302,6 +347,6 @@ def ingest_upload_file_streaming(upload_file, db: Session) -> dict:
                 f.write(chunk)
         with open(temp_path, "rb") as f:
             file_bytes = f.read()
-        return ingest_file(file_bytes, filename, db)
+        return ingest_file(file_bytes, filename, db, ocr_language=ocr_language, owner_id=owner_id)
     finally:
         remove_temp_file(temp_path)

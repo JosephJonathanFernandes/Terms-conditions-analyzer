@@ -1,6 +1,8 @@
-import { Link, NavLink } from "react-router-dom";
-import { ShieldCheck, Menu, X, ChevronRight } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { ShieldCheck, Menu, X, ChevronRight, LogOut, UserRound } from "lucide-react";
 import { useState, type PropsWithChildren } from "react";
+import { LanguageSelector } from "@/components/ui/LanguageSelector";
+import { useAuth } from "@/context/AuthContext";
 
 const navItems = [
   { label: "Analyze", href: "/" },
@@ -10,6 +12,14 @@ const navItems = [
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    setMobileMenuOpen(false);
+    navigate("/", { replace: true });
+    await logout();
+  };
 
   return (
     <nav className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-gray-200">
@@ -18,6 +28,7 @@ export function Navbar() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-6 w-6 text-blue-600" />
             <span className="text-xl font-bold text-navy-900 tracking-tight">ClauseClear</span>
+            <LanguageSelector />
           </div>
 
           <div className="hidden md:flex items-center gap-6">
@@ -40,6 +51,28 @@ export function Navbar() {
           </div>
 
           <div className="flex items-center gap-3">
+            {user ? (
+              <div className="hidden md:flex items-center gap-2">
+                <span className="flex items-center gap-1.5 text-sm text-gray-600 max-w-[180px] truncate">
+                  <UserRound className="w-4 h-4 text-gray-400" />
+                  {user.username || user.email}
+                </span>
+                <button
+                  onClick={handleLogout}
+                  className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="hidden md:inline-flex px-3.5 py-1.5 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                Sign in
+              </Link>
+            )}
             <Link to="/" className="px-3.5 py-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors">
               New Analysis
             </Link>
@@ -94,7 +127,30 @@ export function Navbar() {
             </NavLink>
           ))}
         </div>
-        <div className="p-4 border-t border-gray-200">
+        <div className="p-4 border-t border-gray-200 space-y-3">
+          {user ? (
+            <>
+              <div className="flex items-center gap-2 text-sm text-gray-600 px-1">
+                <UserRound className="w-4 h-4 text-gray-400" />
+                <span className="truncate">{user.username || user.email}</span>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="flex w-full items-center justify-center gap-2 px-4 py-3 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block w-full px-4 py-3 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors text-center"
+            >
+              Sign in
+            </Link>
+          )}
           <Link to="/" className="w-full px-4 py-3 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors text-center">
             New Analysis
           </Link>

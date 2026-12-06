@@ -17,12 +17,19 @@ from app.models.document import Document
 from app.services.report_service import build_report
 
 
-def export_document(db: Session, document_id: int, fmt: str) -> tuple[bytes, str, str]:
+def export_document(
+    db: Session, document_id: int, fmt: str, owner_id: Optional[int] = None
+) -> tuple[bytes, str, str]:
     """Export a single document.
 
     Returns (bytes, filename, content_type).
     """
-    document = db.query(Document).filter(Document.id == document_id).first()
+    query = db.query(Document).filter(Document.id == document_id)
+    if owner_id is None:
+        query = query.filter(Document.owner_id.is_(None))
+    else:
+        query = query.filter(Document.owner_id == owner_id)
+    document = query.first()
     if not document:
         raise ValueError(f"Document {document_id} not found")
 
@@ -38,17 +45,26 @@ def export_document(db: Session, document_id: int, fmt: str) -> tuple[bytes, str
     raise ValueError(f"Unsupported export format: {fmt}")
 
 
-def export_all_documents(db: Session, fmt: str) -> tuple[bytes, str, str]:
+def export_all_documents(
+    db: Session, fmt: str, owner_id: Optional[int] = None
+) -> tuple[bytes, str, str]:
     """Export all documents as a ZIP archive.
 
     Returns (zip_bytes, filename, content_type).
     """
-    documents = db.query(Document).order_by(Document.uploaded_at.desc()).all()
+    query = db.query(Document)
+    if owner_id is None:
+        query = query.filter(Document.owner_id.is_(None))
+    else:
+        query = query.filter(Document.owner_id == owner_id)
+    documents = query.order_by(Document.uploaded_at.desc()).all()
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for document in documents:
             try:
-                data, fname, _ctype = export_document(db, document.id, fmt)
+                data, fname, _ctype = export_document(
+                    db, document.id, fmt, owner_id=owner_id
+                )
                 zf.writestr(fname, data)
             except ValueError:
                 continue  # skip documents that cannot be exported

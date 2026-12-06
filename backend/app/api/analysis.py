@@ -1,10 +1,12 @@
 """Analysis endpoints."""
 
-from fastapi import APIRouter, HTTPException, Depends
-from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
+from typing import Optional
 
-from app.database.base import get_db
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from app.api.deps import get_optional_user
+from app.models.user import User
 from app.services import analysis_service
 
 router = APIRouter()
@@ -16,9 +18,16 @@ class AnalyzeRequest(BaseModel):
 
 
 @router.post("/analyze", tags=["analysis"])
-async def analyze(payload: AnalyzeRequest, db: Session = Depends(get_db)):
+async def analyze(
+    payload: AnalyzeRequest,
+    current_user: Optional[User] = Depends(get_optional_user),
+):
     try:
-        return analysis_service.run_analysis(payload.document_id, payload.explanation_level)
+        return analysis_service.run_analysis(
+            payload.document_id,
+            payload.explanation_level,
+            owner_id=current_user.id if current_user else None,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
     except Exception as exc:  # pragma: no cover
@@ -26,8 +35,13 @@ async def analyze(payload: AnalyzeRequest, db: Session = Depends(get_db)):
 
 
 @router.get("/analysis/{analysis_id}", tags=["analysis"])
-async def get_analysis(analysis_id: int, db: Session = Depends(get_db)):
-    result = analysis_service.get_analysis(analysis_id)
+async def get_analysis(
+    analysis_id: int,
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    result = analysis_service.get_analysis(
+        analysis_id, owner_id=current_user.id if current_user else None
+    )
     if not result:
         raise HTTPException(status_code=404, detail="Analysis not found")
     return result

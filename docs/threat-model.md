@@ -12,9 +12,13 @@
 | Information leakage in errors | Attackers | Generic client error messages; server-side logging only; no stack traces to client |
 | Unauthorized cross-origin access | API | CORS configured to allowed origins only |
 | Brute force / abuse | API | Rate limiting on ingestion and analysis endpoints |
+| Credential theft / weak passwords | User accounts | bcrypt password hashing; 8-character minimum; bcrypt verification; generic 401 responses that do not reveal whether an email exists |
+| Token forgery / replay | Sessions | HS256 JWTs signed with `SECRET_KEY`; 7-day expiry; signature and expiry validated on every request |
+| OAuth CSRF / callback tampering | User accounts | Short-lived signed `state` token bound to the provider; validated before exchanging the authorization code |
+| Cross-user data access | User documents/analyses | `owner_id` scoping on documents and analyses; list/get/delete/export/chat/compare/report queries filter by the authenticated owner |
 | Indefinite document storage | User data | Explicit retention policy; user-triggered deletion; `retention_delete_at` on documents |
 
 ## 2. Out of Scope
 
 - Legal advice: the app provides informational explanations only; a disclaimer is shown on every results page
-- Authentication/authorization: Phase 1–7 use anonymous session-based history; no user accounts
+- Enterprise SSO/SAML, MFA, and email verification are not implemented in this release

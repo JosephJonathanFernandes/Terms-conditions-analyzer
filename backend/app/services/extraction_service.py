@@ -94,7 +94,11 @@ def _ocr_pdf_page(page: fitz.Page, dpi: int = 300, languages: str = "eng") -> st
         return ""
 
 
-def extract_pdf(file_bytes: bytes, filename: str) -> ExtractionResult:
+def extract_pdf(
+    file_bytes: bytes,
+    filename: str,
+    ocr_language: str = "eng",
+) -> ExtractionResult:
     """Extract text from a PDF file using PyMuPDF, with OCR fallback for
     scanned/image-based pages."""
     try:
@@ -124,7 +128,7 @@ def extract_pdf(file_bytes: bytes, filename: str) -> ExtractionResult:
         elif settings.ocr_enabled and PytesseractAvailable:
             # No extractable text — try OCR (scanned/image-based page).
             ocr_text = _ocr_pdf_page(
-                page, dpi=settings.ocr_dpi, languages=settings.ocr_languages
+                page, dpi=settings.ocr_dpi, languages=ocr_language
             )
             if ocr_text.strip():
                 texts.append(f"--- Page {page_num} (OCR) ---\n{ocr_text}")
@@ -381,13 +385,17 @@ def _discover_legal_pages(text: str, base_url: str) -> list:
     return discovered[:5]
 
 
-def extract_file(file_bytes: bytes, filename: str) -> ExtractionResult:
+def extract_file(
+    file_bytes: bytes,
+    filename: str,
+    ocr_language: str = "eng",
+) -> ExtractionResult:
     """Dispatch file extraction based on extension."""
     import os
 
     ext = os.path.splitext(filename)[1].lower()
     if ext == ".pdf":
-        return extract_pdf(file_bytes, filename)
+        return extract_pdf(file_bytes, filename, ocr_language=ocr_language)
     if ext == ".docx":
         return extract_docx(file_bytes, filename)
     if ext == ".txt":

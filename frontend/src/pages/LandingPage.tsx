@@ -17,6 +17,7 @@ export function LandingPage() {
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
+  const [ocrLanguage, setOcrLanguage] = useState("eng");
   const [submitting, setSubmitting] = useState(false);
 
   const MAX_SIZE_MB = 25;
@@ -46,7 +47,7 @@ export function LandingPage() {
     setSubmitting(true);
     try {
       // Upload the first file (multi-file support can be added later)
-      const res = await api.ingestFile(files[0]);
+      const res = await api.ingestFile(files[0], ocrLanguage);
       if (res.document_id) {
         toast.success(`"${files[0].name}" extracted successfully`);
         navigate(`/results/${res.document_id}`);
@@ -154,6 +155,32 @@ export function LandingPage() {
                 Upload PDF, DOCX, or TXT (max {MAX_SIZE_MB} MB each)
               </label>
               <Dropzone onFiles={setFiles} disabled={submitting} />
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700">
+                  OCR language (for scanned PDFs)
+                </label>
+                <select
+                  className="input"
+                  value={ocrLanguage}
+                  onChange={(e) => setOcrLanguage(e.target.value)}
+                >
+                  <option value="eng">English</option>
+                  <option value="spa">Spanish</option>
+                  <option value="fra">French</option>
+                  <option value="deu">German</option>
+                  <option value="ita">Italian</option>
+                  <option value="por">Portuguese</option>
+                  <option value="chi_sim">Chinese (Simplified)</option>
+                  <option value="jpn">Japanese</option>
+                  <option value="kor">Korean</option>
+                  <option value="rus">Russian</option>
+                  <option value="ara">Arabic</option>
+                  <option value="hin">Hindi</option>
+                </select>
+                <p className="text-xs text-gray-500">
+                  Requires Tesseract language pack installed on the server
+                </p>
+              </div>
               <Button type="submit" className="w-full" disabled={files.length === 0 || submitting}>
                 {submitting ? "Uploading…" : "Analyze Document"}
               </Button>
