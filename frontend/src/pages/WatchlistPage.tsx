@@ -322,12 +322,16 @@ export function WatchlistPage() {
                 {event.diff && (
                   <div className="mt-2 space-y-1 text-xs text-gray-600">
                     <p>
-                      {event.diff.counts?.added ?? event.diff.added.length} added •{" "}
-                      {event.diff.counts?.removed ?? event.diff.removed.length} removed •{" "}
-                      {event.diff.counts?.modified ?? event.diff.modified.length} rewritten
+                      {event.diff.counts?.added ?? event.diff.added?.length ?? 0} added •{" "}
+                      {event.diff.counts?.removed ?? event.diff.removed?.length ?? 0} removed •{" "}
+                      {event.diff.counts?.modified ?? event.diff.modified?.length ?? 0} rewritten
                     </p>
                     <div className="flex flex-wrap gap-1">
-                      {[...event.diff.added, ...event.diff.removed, ...event.diff.modified]
+                      {[
+                        ...(event.diff.added || []),
+                        ...(event.diff.removed || []),
+                        ...(event.diff.modified || []),
+                      ]
                         .slice(0, 8)
                         .map((item, index) => (
                           <span

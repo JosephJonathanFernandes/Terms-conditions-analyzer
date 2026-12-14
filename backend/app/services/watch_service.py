@@ -185,7 +185,7 @@ def check_watch(watch_id: int, owner_id: int) -> dict:
                 db.commit()
                 db.refresh(watch)
                 return {
-                    "watch": serialize_watch(watch),
+                    "watch": serialize_watch(watch, _unread_for(db, watch.id)),
                     "event": None,
                     "changed": False,
                     "comparison": None,
@@ -242,7 +242,7 @@ def check_watch(watch_id: int, owner_id: int) -> dict:
             db.refresh(watch)
 
             return {
-                "watch": serialize_watch(watch),
+                "watch": serialize_watch(watch, _unread_for(db, watch.id)),
                 "event": serialize_event(event),
                 "changed": change_type == "changed",
                 "comparison": comparison,
@@ -262,7 +262,7 @@ def check_watch(watch_id: int, owner_id: int) -> dict:
             db.refresh(watch)
             db.refresh(event)
             return {
-                "watch": serialize_watch(watch),
+                "watch": serialize_watch(watch, _unread_for(db, watch.id)),
                 "event": serialize_event(event),
                 "changed": False,
                 "comparison": None,
@@ -356,6 +356,10 @@ def _owned_watch(db, watch_id: int, owner_id: int) -> Optional[WatchedDocument]:
         .filter(WatchedDocument.id == watch_id, WatchedDocument.owner_id == owner_id)
         .first()
     )
+
+
+def _unread_for(db, watch_id: int) -> int:
+    return _unread_counts(db, [watch_id]).get(watch_id, 0)
 
 
 def _unread_counts(db, watch_ids: list[int]) -> dict[int, int]:

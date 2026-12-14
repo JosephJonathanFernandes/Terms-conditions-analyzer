@@ -100,6 +100,7 @@ def test_unchanged_and_changed_checks(client, clean_db, stub_url):
     assert unchanged.status_code == 200, unchanged.text
     assert unchanged.json()["changed"] is False
     assert unchanged.json()["watch"]["last_status"] == "unchanged"
+    assert unchanged.json()["watch"]["unread_events"] == 1
     # Unchanged checks do not create noisy events.
     events = client.get(f"/api/watches/{watch['id']}/events", headers=headers).json()
     assert [event["change_type"] for event in events] == ["first_check"]
@@ -115,6 +116,7 @@ def test_unchanged_and_changed_checks(client, clean_db, stub_url):
     payload = changed.json()
     assert payload["changed"] is True
     assert payload["watch"]["last_status"] == "changed"
+    assert payload["watch"]["unread_events"] == 2
     assert payload["watch"]["last_analysis_id"] != watch["last_analysis_id"]
     assert payload["comparison"]["counts"]["total"] >= 1
     assert payload["comparison"]["counts"]["added"] >= 1

@@ -76,8 +76,8 @@ export function ShareDialog({ analysisId, open, onOpenChange }: Props) {
         <Link2 className="h-5 w-5 text-blue-600" /> Share this Decision Brief
       </h3>
       <p className="mt-1 text-sm text-gray-600">
-        Anyone with the link can read a redacted, read-only version of the brief. Links
-        can be revoked at any time and do not expose your account.
+        Anyone with the link can read a read-only version of the brief. Links can be
+        revoked at any time and do not expose your account.
       </p>
 
       <div className="mt-4 flex items-end gap-2">
