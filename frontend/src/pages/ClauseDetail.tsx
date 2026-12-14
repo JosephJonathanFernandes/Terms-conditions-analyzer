@@ -21,19 +21,9 @@ export function ClauseDetail() {
 
   const loadClause = async () => {
     try {
-      const data = await api.getAnalysis(Number(clauseId));
-      const c = data.clauses.find((cl: any) => cl.id === Number(clauseId));
-      if (!c) {
-        toast.error("Clause not found");
-        return;
-      }
-      setClause(c);
-      // Related clauses: same category, different clause
-      setRelated(
-        data.clauses.filter(
-          (cl: any) => cl.category === c.category && cl.id !== Number(clauseId),
-        ),
-      );
+      const data = await api.getClause(Number(clauseId));
+      setClause(data);
+      setRelated(data.related_clauses || []);
     } catch (err: any) {
       toast.error(err.message || "Failed to load clause");
     } finally {

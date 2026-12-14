@@ -7,6 +7,11 @@ import type {
   DocumentListItem,
   User,
   OAuthProvider,
+  DecisionBrief,
+  ShareLink,
+  SharedReport,
+  Watch,
+  WatchEvent,
 } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
@@ -168,6 +173,108 @@ export const api = {
 
   getAnalysis: (analysisId: number) =>
     request<Analysis>(`/analysis/${analysisId}`),
+
+  getDocumentAnalysis: (documentId: number) =>
+    request<Analysis>(`/documents/${documentId}/analysis`),
+
+  getClause: (clauseId: number) =>
+    request<any>(`/clauses/${clauseId}`),
+
+  getBrief: (analysisId: number) =>
+    request<DecisionBrief>(`/analysis/${analysisId}/brief`),
+
+  downloadReport: async (analysisId: number, format: "pdf" | "txt" | "json" = "pdf") => {
+    const token = getAuthToken();
+    const res = await fetch(`${API_BASE}/report/${analysisId}/${format}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) {
+      throw new Error(`Report export failed (${res.status})`);
+    }
+    return res;
+  },
+
+  rightsLetter: (analysisId: number, framework: "gdpr" | "ccpa", details?: { name?: string; email?: string; company?: string }) => {
+    const qs = new URLSearchParams({ framework });
+    if (details?.name) qs.set("name", details.name);
+    if (details?.email) qs.set("email", details.email);
+    if (details?.company) qs.set("company", details.company);
+    return request<{ framework: string; subject: string; body: string; filename: string; disclaimer: string }>(
+      `/analysis/${analysisId}/rights-letter?${qs.toString()}`
+    );
+  },
+
+  downloadRightsLetter: async (
+    analysisId: number,
+    framework: "gdpr" | "ccpa",
+    details?: { name?: string; email?: string; company?: string }
+  ) => {
+    const token = getAuthToken();
+    const qs = new URLSearchParams({ framework, download: "true" });
+    if (details?.name) qs.set("name", details.name);
+    if (details?.email) qs.set("email", details.email);
+    if (details?.company) qs.set("company", details.company);
+    const res = await fetch(`${API_BASE}/analysis/${analysisId}/rights-letter?${qs.toString()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) throw new Error(`Letter export failed (${res.status})`);
+    return res;
+  },
+
+  // Share links
+  createShare: (analysisId: number, expiresInDays = 30) =>
+    request<ShareLink>(`/analysis/${analysisId}/share`, {
+      method: "POST",
+      body: JSON.stringify({ expires_in_days: expiresInDays }),
+    }),
+
+  listShares: (analysisId: number) =>
+    request<ShareLink[]>(`/analysis/${analysisId}/shares`),
+
+  revokeShare: (token: string) =>
+    request<{ ok: boolean }>(`/shares/${token}`, { method: "DELETE" }),
+
+  getSharedReport: (token: string) =>
+    request<SharedReport>(`/shared/${token}`),
+
+  // Watchlist
+  createWatch: (url: string, label?: string, checkIntervalDays = 7) =>
+    request<Watch>("/watches", {
+      method: "POST",
+      body: JSON.stringify({ url, label, check_interval_days: checkIntervalDays }),
+    }),
+
+  listWatches: () => request<Watch[]>("/watches"),
+
+  getWatch: (watchId: number) => request<Watch>(`/watches/${watchId}`),
+
+  updateWatch: (watchId: number, changes: { label?: string; check_interval_days?: number; is_active?: boolean }) =>
+    request<Watch>(`/watches/${watchId}`, {
+      method: "PATCH",
+      body: JSON.stringify(changes),
+    }),
+
+  deleteWatch: (watchId: number) =>
+    request<{ ok: boolean }>(`/watches/${watchId}`, { method: "DELETE" }),
+
+  checkWatch: (watchId: number) =>
+    request<{ watch: Watch; event: WatchEvent | null; changed: boolean; comparison: any }>(
+      `/watches/${watchId}/check`,
+      { method: "POST" }
+    ),
+
+  checkAllWatches: (dueOnly = true) =>
+    request<Array<{ watch: Watch; event: WatchEvent | null; changed: boolean; comparison: any }>>(
+      `/watches/check-all?due_only=${dueOnly}`,
+      { method: "POST" }
+    ),
+
+  watchEvents: (watchId: number) => request<WatchEvent[]>(`/watches/${watchId}/events`),
+
+  markWatchEventsSeen: (watchId: number) =>
+    request<{ ok: boolean; marked: number }>(`/watches/${watchId}/events/seen`, { method: "POST" }),
+
+  unreadWatchCount: () => request<{ count: number }>("/watches/unread-count"),
 
   chat: (analysisId: number, question: string) =>
     request<ChatResponse>("/chat", {

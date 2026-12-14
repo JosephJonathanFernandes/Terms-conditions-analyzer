@@ -5,12 +5,14 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 70 backend + 19 frontend](https://img.shields.io/badge/tests-89-green.svg)](./backend/tests/)
+[![Tests: 108 backend + 22 frontend](https://img.shields.io/badge/tests-130-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
 
-**ClauseClear** is an AI-powered Terms & Conditions analyzer that helps ordinary users understand what they're agreeing to before accepting legal documents. It extracts text from website URLs, PDFs, DOCX files, or pasted text; detects 21 legal clause categories; assigns explainable risk levels (LOW/MEDIUM/HIGH/CRITICAL); simplifies complex legal language into plain English; and answers document-grounded questions with source citations.
+**ClauseClear** helps ordinary people understand what they are agreeing to — and what to do about it. It extracts Terms & Conditions from a URL, PDF, DOCX, or pasted text; detects 21 legal clause categories; assigns explainable risk levels (LOW/MEDIUM/HIGH/CRITICAL); and turns the result into a **Decision Brief**: a transparent grade, the clauses that matter most, a checked-off action plan, deadlines, money terms, and the data rights you can exercise.
+
+It also compares two policy versions clause-by-clause, generates GDPR/CCPA data-rights request letters, shares read-only briefs with a revocable link, and watches a terms page for future changes.
 
 > ⚠️ **Not legal advice.** ClauseClear provides informational explanations only. Consult a qualified attorney for legal interpretation.
 
@@ -29,12 +31,22 @@
 | **💬 Simplification** | Simple / Standard / Detailed explanation levels |
 | **🤖 Ask Your Terms** | RAG-powered Q&A with citations to original clauses |
 | **📊 Results Dashboard** | Risk distribution charts, clause category breakdown, executive summary |
-| **🔄 Document Comparison** | Compare two versions — see added, removed, and modified clauses |
-| **📥 Export** | Download analysis as PDF, JSON, or TXT |
+| **🧭 Decision Brief** | A one-page, deterministic verdict with a transparent score/grade, ranked concerns, a persistent action checklist, deadlines, money terms, questions to ask, and what looks reasonable |
+| **🔄 Document Comparison** | Match clauses by category and text similarity (not database IDs) — see added, removed, and rewritten clauses with risk deltas |
+| **🕵️ Change Watch** | Save a terms URL, re-check it on demand or on a schedule, and get the exact clause-level diff with a clear impact summary |
+| **🔗 Share Links** | Create expiring, revocable, read-only brief links. Recipients need no account |
+| **✉️ Data Rights Letters** | Generate ready-to-send GDPR or CCPA/CPRA access, correction, deletion, and opt-out requests pre-filled with the clauses found |
+| **📥 Export** | Download the Decision Brief and evidence table as PDF, JSON, or TXT |
 | **🗂️ History** | View, reopen, delete, and export previous analyses |
-| **🔐 Accounts & OAuth** | Email/password accounts with JWT sessions, plus optional Google/GitHub sign-in; history and documents are scoped per user |
+| **🔐 Accounts & OAuth** | Email/password accounts with JWT sessions, plus optional Google/GitHub sign-in; history, documents, shares, and watches are scoped per user |
 | **🔒 Security** | SSRF protection, file magic-byte validation, HTML sanitization, prompt-injection guards, bcrypt password hashing |
 | **⚡ CPU-Friendly** | Rule-based by default — works offline, no GPU, no paid API required |
+
+### Why ClauseClear is different
+
+- **Evidence first, AI second.** Clause detection, risk scoring, comparison, and the Decision Brief are deterministic and reproducible. An LLM only improves explanations; it is never required for a result.
+- **Action, not just analysis.** Every report ends with concrete next steps, deadlines to calendar, and letters you can actually send.
+- **Honest about uncertainty.** Scores are explainable, quotes are linked to source clauses, and missing information is called out instead of invented.
 
 ---
 
@@ -89,7 +101,7 @@ Open **http://localhost:5173** in your browser. The backend health check is at *
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      Frontend (React + Vite)                │
-│  Landing | Analysis | Results | Q&A | Compare | Auth | Docs │
+│  Landing | Brief | Compare | Q&A | Watch | Share | Auth     │
 └──────────────────┬──────────────────────────────────────────┘
                    │ HTTPS/JSON (CORS-restricted, rate-limited)
 ┌──────────────────▼──────────────────────────────────────────┐
@@ -97,7 +109,8 @@ Open **http://localhost:5173** in your browser. The backend health check is at *
 │  /auth/register  /auth/login  /auth/oauth/{provider}        │
 │  /api/ingest   /api/analyze   /api/chat                     │
 │  /api/compare  /api/history   /api/documents                │
-│  /api/export   /api/report    /health                       │
+│  /api/analysis/{id}/brief      /api/shared/{token}          │
+│  /api/watches  /api/report     /health                      │
 └──────────────┬───────────┬───────────┬─────────────────────┘
                │           │           │
     ┌──────────▼──┐ ┌──────▼──────┐ ┌─▼─────────────┐
@@ -120,7 +133,8 @@ Open **http://localhost:5173** in your browser. The backend health check is at *
                │
     ┌──────────▼──────────────────────────────────────────┐
     │                      SQLite                           │
-    │  users, documents, analyses, clauses                 │
+    │  users, documents, analyses, clauses, shares,         │
+    │  watched_documents, watch_events                      │
     │  (PostgreSQL-swappable, Alembic migrations)          │
     └──────────────────────────────────────────────────────┘
 ```
@@ -131,7 +145,8 @@ ClauseClear works anonymously, and accounts are optional:
 
 - **Email/password** — `POST /auth/register` and `POST /auth/login` issue a 7-day HS256 JWT. Passwords are hashed with bcrypt.
 - **OAuth** — set `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and/or `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` in `backend/.env`. Register the redirect URI `{BASE_URL}/auth/oauth/{provider}/callback` with each provider.
-- **Scoping** — documents and analyses created while signed in are tied to that user. Anonymous data is stored with no owner. The History and Documents pages require sign-in, and the API returns only the caller's records.
+- **Scoping** — documents and analyses created while signed in are tied to that user. Anonymous data is stored with no owner. The History, Documents, and Watchlist pages require sign-in, and the API returns only the caller's records.
+- **Sharing** — creating a share link requires sign-in, but viewing one does not. Links are unguessable, optionally expiring, and revocable; the public payload is a read-only brief and never exposes the owner's account.
 - **Token storage** — the frontend keeps the JWT in `localStorage` and sends it as `Authorization: Bearer <token>`. Signing out clears it immediately; server-side revocation is unnecessary because tokens are stateless and short-lived.
 
 ### AI Modes
@@ -143,18 +158,31 @@ ClauseClear works anonymously, and accounts are optional:
 
 Set `LLM_PROVIDER=ollama` or `openai-compatible` in `.env` to enable AI-assisted mode.
 
+### Scheduled Change Watch
+
+The in-app **Check now** button re-fetches one page immediately. For unattended checks, run the included sweep from cron or Windows Task Scheduler:
+
+```powershell
+cd backend
+python -m scripts.watch_sweep            # check watches whose interval has elapsed
+python -m scripts.watch_sweep --force    # check every active watch
+python -m scripts.watch_sweep --json     # machine-readable output
+```
+
+The sweep records a `WatchEvent` for each check, stores the new analysis, and computes a clause-level diff against the previous snapshot. No email infrastructure is required; results appear in the Watchlist page.
+
 ---
 
 ## 🧪 Testing
 
-### Backend (87 tests)
+### Backend (108 tests)
 
 ```powershell
 cd backend
 python -m pytest tests/ -q
 ```
 
-### Frontend (19 tests)
+### Frontend (22 tests)
 
 ```powershell
 cd frontend

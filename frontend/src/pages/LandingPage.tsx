@@ -22,6 +22,16 @@ export function LandingPage() {
 
   const MAX_SIZE_MB = 25;
 
+  const openAnalysis = async (documentId: number) => {
+    try {
+      const existing = await api.getDocumentAnalysis(documentId);
+      navigate(`/results/${existing.id}`);
+    } catch {
+      const analysis = await api.analyze(documentId);
+      navigate(`/results/${analysis.id}`);
+    }
+  };
+
   const handleUrlSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!url.trim()) return;
@@ -29,8 +39,8 @@ export function LandingPage() {
     try {
       const res = await api.ingestUrl(url);
       if (res.document_id) {
-        toast.success("URL extracted successfully");
-        navigate(`/results/${res.document_id}`);
+        toast.success("URL extracted — analyzing clauses…");
+        await openAnalysis(res.document_id);
       } else {
         toast.error(res.message || "Extraction failed");
       }
@@ -49,8 +59,8 @@ export function LandingPage() {
       // Upload the first file (multi-file support can be added later)
       const res = await api.ingestFile(files[0], ocrLanguage);
       if (res.document_id) {
-        toast.success(`"${files[0].name}" extracted successfully`);
-        navigate(`/results/${res.document_id}`);
+        toast.success(`"${files[0].name}" extracted — analyzing clauses…`);
+        await openAnalysis(res.document_id);
       } else {
         toast.error(res.message || "Extraction failed");
       }
@@ -68,8 +78,8 @@ export function LandingPage() {
     try {
       const res = await api.ingestText(text);
       if (res.document_id) {
-        toast.success("Text ingested successfully");
-        navigate(`/results/${res.document_id}`);
+        toast.success("Text ingested — analyzing clauses…");
+        await openAnalysis(res.document_id);
       } else {
         toast.error(res.message || "Ingestion failed");
       }

@@ -93,6 +93,13 @@ def _ingest_result_to_dict(result: dict) -> dict:
 def ingest_url(url: str, db: Session, owner_id: Optional[int] = None) -> dict:
     """Ingest a website URL: validate, extract, store document."""
     result: ExtractionResult = extract_url(url)
+    return ingest_url_result(result, db, owner_id=owner_id)
+
+
+def ingest_url_result(
+    result: ExtractionResult, db: Session, owner_id: Optional[int] = None
+) -> dict:
+    """Store an already-extracted URL result (used by the watch service)."""
     if not result.text or not result.text.strip():
         raise ExtractionError("No text could be extracted from the URL.")
 

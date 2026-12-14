@@ -9,8 +9,11 @@ ClauseClear helps you understand Terms & Conditions, Privacy Policies, and other
 3. **Assesses risk** for each clause (LOW, MEDIUM, HIGH, CRITICAL)
 4. **Simplifies** complex legal language into plain English
 5. **Answers your questions** about the document with cited sources
-6. **Compares** two versions of a document to show what changed
-7. **Exports** a PDF report of the analysis
+6. **Summarizes** everything as a Decision Brief with a grade, action plan, deadlines, and money terms
+7. **Compares** two versions of a document to show exactly what changed
+8. **Generates** a GDPR or CCPA/CPRA data-rights request letter
+9. **Shares** a read-only brief with a revocable link
+10. **Watches** a terms page and alerts you when it changes
 
 > ⚠️ **Important**: ClauseClear provides informational explanations only. This is **not legal advice**. Consult a qualified attorney for legal interpretation.
 
@@ -38,10 +41,50 @@ After providing your document, click "Analyze" to extract and process the text.
 
 The results dashboard shows:
 
-- **Executive Summary**: Plain-language overview
+- **Decision Brief**: A transparent grade and verdict, the concerns that matter most, and a practical action plan
 - **Risk Distribution**: How many clauses are LOW/MEDIUM/HIGH/CRITICAL
 - **Clause Explorer**: Every detected clause with original text, simplified explanation, and risk level
 - **Charts**: Visual breakdown of risk levels and clause categories
+
+## Using the Decision Brief
+
+The brief is designed to answer three questions: *Is this okay? What should I worry about? What should I do?*
+
+1. **Grade and verdict** — a 0–100 score and letter grade derived from the clauses that were actually found. The grade is a reading aid, not a legal opinion.
+2. **What matters most** — up to five concerns, each with a quoted clause, a plain-English explanation, and a recommended action.
+3. **Your action plan** — concrete steps such as checking an arbitration opt-out window, saving the deletion instructions, or setting a renewal reminder. Check items off as you handle them; progress is saved on your device.
+4. **Dates and deadlines** — opt-out, renewal, cancellation, refund, retention, trial, and notice periods extracted from the text.
+5. **Money terms** — prices, fees, penalties, and percentages found near billing language.
+6. **Your data rights** — the rights described in the document and the privacy frameworks it appears to reference.
+7. **Questions worth asking** — copy them into an email if you need clarification from the company.
+
+## Generate a Data-Rights Request
+
+If the document references GDPR or CCPA/CPRA, the brief offers **Generate a rights request**:
+
+1. Choose GDPR (EU/UK) or CCPA/CPRA (California).
+2. Optionally add your name, email, and the company name (otherwise they become placeholders).
+3. Download the letter, review it, and send it through the company's privacy contact or email.
+
+The letter cites the clauses ClauseClear found, requests access, correction, deletion, portability, and opt-out where applicable, and states the statutory response window. It is a template — review it before sending.
+
+## Share a Brief
+
+Signed-in users can create a **read-only share link**:
+
+- Choose an expiry (7, 30, 90, or 365 days).
+- Anyone with the link can read the brief and evidence; they do not need an account.
+- The link never exposes your account details.
+- Revoke it at any time from the same dialog. Revoked and expired links stop working immediately.
+
+## Watch a Terms Page
+
+The **Watchlist** page tracks a terms or privacy URL over time:
+
+1. Paste the URL, add an optional label, and choose how often to re-check.
+2. ClauseClear captures a baseline snapshot immediately.
+3. Click **Check now** whenever you want, or run the scheduled sweep on your server.
+4. When something changes, open **Changes** to see added, removed, and rewritten clauses with risk deltas and a link to the full side-by-side comparison.
 
 ## Understanding Risk Levels
 
@@ -67,18 +110,21 @@ Answers are **grounded in the document** with citations to specific clauses. If 
 
 ## Compare Documents
 
-Upload two versions of the same Terms & Conditions to see:
-- **Added clauses** — new terms in the latest version
-- **Removed clauses** — terms that were removed
-- **Modified clauses** — terms that changed
+Choose two saved analyses to see:
+- **Added clauses** — new terms in the later version
+- **Removed clauses** — terms that disappeared
+- **Rewritten clauses** — same topic, changed wording, with a similarity score and risk delta
+
+The comparison also reports whether risk went up or down and explains the practical impact (billing, data sharing, account access, liability, and so on).
 
 ## Export Reports
 
-Download a PDF report containing:
-- Executive summary
-- Risk distribution
-- All detected clauses with explanations
-- Disclaimer (not legal advice)
+Download the Decision Brief as PDF, TXT, or JSON. Exports include:
+- The grade, verdict, and ranked concerns with quoted evidence
+- The action plan, deadlines, and money terms
+- Questions to ask, data rights, and positives
+- The full evidence table of detected clauses
+- The disclaimer (not legal advice)
 
 ## Accounts & Sign-in
 
@@ -87,7 +133,8 @@ ClauseClear can be used without an account, but signing in gives you a private, 
 - **Create an account** with an email and a password of at least 8 characters.
 - **Sign in with Google or GitHub** when the deployment has OAuth configured.
 - Your documents and analyses are linked to your account and are not visible to other users.
-- The **History** and **Documents** pages require sign-in.
+- The **History**, **Documents**, and **Watchlist** pages require sign-in.
+- **Share links** require sign-in to create, but anyone can open one.
 - Use **Sign out** in the navigation bar to end your session.
 
 ## History & Document Management

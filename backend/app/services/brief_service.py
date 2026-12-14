@@ -1,0 +1,799 @@
+"""Deterministic Decision Brief generator.
+
+Turns a completed analysis into a one-page, evidence-linked action plan:
+a transparent safety score, the clauses that matter most, concrete next
+steps, deadlines, money terms, and the data rights that may apply.
+
+Every field is derived from rules over the document and its detected clauses.
+No LLM is required, so the brief is reproducible, explainable, and safe to
+share.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+CATEGORY_META: Dict[str, Dict[str, str]] = {
+    "data_collection": {
+        "label": "Data collection",
+        "why": "It defines what personal information the service gathers about you.",
+        "action": "Check the list of data collected and decide whether you are comfortable providing it.",
+        "short": "Review what data is collected",
+    },
+    "personal_information_usage": {
+        "label": "Use of personal information",
+        "why": "Your data may be used for marketing, profiling, or purposes beyond the core service.",
+        "action": "Look for an opt-out from marketing or non-essential uses.",
+        "short": "Limit non-essential use of your data",
+    },
+    "third_party_data_sharing": {
+        "label": "Third-party data sharing",
+        "why": "Your information may be disclosed to partners, vendors, or data brokers.",
+        "action": "Check who receives your data and submit an opt-out or do-not-sell request if available.",
+        "short": "Opt out of data sharing where possible",
+    },
+    "cookies_and_tracking": {
+        "label": "Cookies and tracking",
+        "why": "Cookies and pixels can follow your activity across sites.",
+        "action": "Open the cookie settings and reject non-essential tracking.",
+        "short": "Adjust cookie and tracking settings",
+    },
+    "data_retention": {
+        "label": "Data retention",
+        "why": "It controls how long the company keeps your information.",
+        "action": "Note the retention period and whether deletion is available on request.",
+        "short": "Note how long your data is kept",
+    },
+    "account_deletion": {
+        "label": "Account deletion",
+        "why": "It explains how to remove your account and data.",
+        "action": "Save the deletion instructions before you need them.",
+        "short": "Save the account deletion steps",
+    },
+    "user_rights": {
+        "label": "Your rights",
+        "why": "It describes access, correction, deletion, and objection rights.",
+        "action": "Keep the contact method for exercising these rights.",
+        "short": "Note how to exercise your rights",
+    },
+    "payment_terms": {
+        "label": "Payment terms",
+        "why": "It sets prices, billing dates, and financial obligations.",
+        "action": "Note the amount, billing cycle, and any late-payment consequences.",
+        "short": "Note charges and billing dates",
+    },
+    "automatic_subscription_renewal": {
+        "label": "Automatic renewal",
+        "why": "The subscription can renew and charge you unless you cancel in time.",
+        "action": "Set a calendar reminder before the renewal or cancellation deadline.",
+        "short": "Set a cancellation reminder",
+    },
+    "cancellation_and_refunds": {
+        "label": "Cancellation and refunds",
+        "why": "It determines whether you can cancel and get money back.",
+        "action": "Check the cancellation method and the refund window before paying.",
+        "short": "Check the cancellation and refund window",
+    },
+    "intellectual_property_rights": {
+        "label": "Intellectual property",
+        "why": "It defines ownership and permitted use of the service and its content.",
+        "action": "Review any restrictions on copying, scraping, or commercial use.",
+        "short": "Review intellectual-property restrictions",
+    },
+    "content_ownership": {
+        "label": "Content ownership",
+        "why": "It clarifies who owns the content you upload.",
+        "action": "Confirm that you keep ownership of your own content.",
+        "short": "Check who owns your content",
+    },
+    "license_granted_to_platform": {
+        "label": "License you grant",
+        "why": "You may be giving the platform broad rights to use, host, or reproduce your content.",
+        "action": "Review the scope, duration, and purpose of the license you grant.",
+        "short": "Review the license you grant",
+    },
+    "account_suspension": {
+        "label": "Account suspension",
+        "why": "The service can suspend your account under stated conditions.",
+        "action": "Check what triggers suspension and whether you can appeal.",
+        "short": "Understand suspension triggers",
+    },
+    "termination_without_notice": {
+        "label": "Termination",
+        "why": "The company may close your account with little or no warning.",
+        "action": "Note whether notice is promised and whether you can export your data first.",
+        "short": "Note termination and notice rights",
+    },
+    "liability_limitations": {
+        "label": "Liability limits",
+        "why": "It limits what the company must pay if something goes wrong.",
+        "action": "Understand the cap on the company's liability and any exceptions.",
+        "short": "Understand your limited recourse",
+    },
+    "indemnification": {
+        "label": "Indemnification",
+        "why": "You may have to cover the company's losses or legal costs.",
+        "action": "Review exactly which claims you must indemnify and any exceptions.",
+        "short": "Note your indemnity obligation",
+    },
+    "arbitration": {
+        "label": "Arbitration",
+        "why": "Disputes may be decided by a private arbitrator instead of a court.",
+        "action": "Check for an opt-out window and send a written opt-out if you want to preserve court rights.",
+        "short": "Check the arbitration opt-out window",
+    },
+    "jurisdiction": {
+        "label": "Governing law",
+        "why": "It determines which laws and courts apply to the agreement.",
+        "action": "Note the governing law and venue, especially if you live elsewhere.",
+        "short": "Note the governing law and venue",
+    },
+    "dispute_resolution": {
+        "label": "Dispute resolution",
+        "why": "It can limit class actions, jury trials, or where you can bring a claim.",
+        "action": "Review any class-action waiver and the steps required to dispute a charge.",
+        "short": "Review the dispute process",
+    },
+    "unilateral_modification_of_terms": {
+        "label": "Changing the terms",
+        "why": "The company may change the agreement without your explicit consent.",
+        "action": "Save a dated copy and re-check the terms before relying on them.",
+        "short": "Watch for future term changes",
+    },
+}
+
+SEVERITY = {"CRITICAL": 18, "HIGH": 10, "MEDIUM": 4, "LOW": 1}
+SEVERITY_RANK = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
+CATEGORY_WEIGHT = {
+    "indemnification": 1.2,
+    "arbitration": 1.15,
+    "liability_limitations": 1.1,
+    "third_party_data_sharing": 1.1,
+    "license_granted_to_platform": 1.05,
+    "unilateral_modification_of_terms": 1.05,
+}
+POSITIVE_CREDIT = {
+    "user_rights": 3,
+    "account_deletion": 2,
+    "cancellation_and_refunds": 2,
+    "data_retention": 1,
+    "jurisdiction": 1,
+}
+
+POSITIVE_MESSAGES = {
+    "user_rights": "The document describes ways to access, correct, or object to the use of your data.",
+    "account_deletion": "There is a stated process for deleting or closing your account.",
+    "cancellation_and_refunds": "Cancellation and refund terms are disclosed, so you can check them before paying.",
+    "data_retention": "A retention period is disclosed, which makes the data practice more transparent.",
+    "jurisdiction": "Governing law and venue are stated, so you know which rules apply.",
+}
+
+DEADLINE_KEYWORDS = [
+    (("opt out", "opt-out", "arbitration"), "Arbitration opt-out window"),
+    (("renew", "renewal", "auto-renew"), "Renewal notice deadline"),
+    (("cancel", "cancellation"), "Cancellation notice deadline"),
+    (("refund", "return", "money-back"), "Refund or return window"),
+    (("delete", "deletion", "erasure", "remove your data"), "Data deletion window"),
+    (("retain", "retention", "keep", "storage period"), "Data retention period"),
+    (("trial", "free trial"), "Free trial period"),
+    (("notice", "notify", "change", "modify"), "Notice period for changes"),
+    (("respond", "response", "reply"), "Response window"),
+    (("terminate", "termination"), "Termination notice period"),
+]
+
+RIGHTS_KEYWORDS = {
+    "gdpr": ("gdpr", "general data protection regulation", "data subject", "eea", "european economic area"),
+    "ccpa": ("ccpa", "cpra", "california consumer privacy", "california resident", "do not sell"),
+    "lgpd": ("lgpd", "lei geral de proteção de dados", "brazil"),
+    "pipeda": ("pipeda", "personal information protection and electronic documents act", "canada"),
+}
+
+DISCLAIMER = (
+    "ClauseClear provides informational explanations only. This brief is not legal "
+    "advice. Consult a qualified attorney for legal interpretation of these terms."
+)
+
+
+def build_brief(
+    analysis: dict,
+    document: dict,
+    full_text: Optional[str] = None,
+) -> dict:
+    """Build a deterministic action-oriented brief for a completed analysis."""
+    clauses = list(analysis.get("clauses") or [])
+    text = full_text or document.get("extracted_text") or ""
+
+    score, grade, verdict, headline = _score(clauses)
+    distribution = _distribution(clauses)
+    concerns = _top_concerns(clauses)
+    deadlines = _extract_deadlines(clauses, text)
+    actions = _build_actions(clauses, deadlines)
+    money_terms = _extract_money_terms(clauses)
+    rights = _rights_summary(clauses, text)
+    questions = _questions(clauses)
+    positives = _positives(clauses)
+    document_date = _document_date(text)
+
+    return {
+        "analysis_id": analysis.get("id"),
+        "document": {
+            "id": document.get("id"),
+            "filename": document.get("filename"),
+            "source_type": document.get("source_type"),
+            "source_url": document.get("source_url"),
+            "uploaded_at": document.get("uploaded_at"),
+        },
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "score": score,
+        "grade": grade,
+        "verdict": verdict,
+        "headline": headline,
+        "risk_distribution": distribution,
+        "document_date": document_date,
+        "top_concerns": concerns,
+        "actions": actions,
+        "deadlines": deadlines,
+        "money_terms": money_terms,
+        "rights": rights,
+        "questions_to_ask": questions,
+        "positives": positives,
+        "stats": {
+            "total_clauses": len(clauses),
+            "high_or_critical": distribution.get("HIGH", 0) + distribution.get("CRITICAL", 0),
+            "categories_detected": len({c.get("category") for c in clauses if c.get("category")}),
+            "categories_available": len(CATEGORY_META),
+        },
+        "disclaimer": DISCLAIMER,
+    }
+
+
+def _score(clauses: List[dict]) -> tuple[int, str, str, str]:
+    score = 100.0
+    for clause in clauses:
+        level = clause.get("risk_level", "LOW")
+        category = clause.get("category", "")
+        score -= SEVERITY.get(level, 1) * CATEGORY_WEIGHT.get(category, 1.0)
+
+    seen = {c.get("category") for c in clauses}
+    for category, credit in POSITIVE_CREDIT.items():
+        if category in seen:
+            score += credit
+
+    score_int = int(max(0, min(100, round(score))))
+
+    if score_int >= 85:
+        grade, verdict = "A", "Broadly balanced terms"
+    elif score_int >= 70:
+        grade, verdict = "B", "Mostly standard with a few points to check"
+    elif score_int >= 55:
+        grade, verdict = "C", "Review the key clauses before accepting"
+    elif score_int >= 40:
+        grade, verdict = "D", "Significant concerns — proceed carefully"
+    else:
+        grade, verdict = "E", "High-risk terms — strong caution advised"
+
+    high = sum(1 for c in clauses if c.get("risk_level") in ("HIGH", "CRITICAL"))
+    if high:
+        headline = (
+            f"{high} high-risk clause{'s' if high != 1 else ''} need attention. "
+            f"{verdict}."
+        )
+    elif clauses:
+        headline = f"No high-risk clauses detected. {verdict}."
+    else:
+        headline = "No recognizable legal clauses were detected in this document."
+
+    return score_int, grade, verdict, headline
+
+
+def _distribution(clauses: List[dict]) -> Dict[str, int]:
+    dist = {"LOW": 0, "MEDIUM": 0, "HIGH": 0, "CRITICAL": 0}
+    for clause in clauses:
+        level = clause.get("risk_level", "LOW")
+        dist[level] = dist.get(level, 0) + 1
+    return dist
+
+
+def _top_concerns(clauses: List[dict], limit: int = 5) -> List[dict]:
+    ranked = sorted(
+        clauses,
+        key=lambda c: (
+            SEVERITY_RANK.get(c.get("risk_level", "LOW"), 0),
+            CATEGORY_WEIGHT.get(c.get("category", ""), 1.0),
+            c.get("confidence") or 0,
+        ),
+        reverse=True,
+    )
+    concerns: List[dict] = []
+    for clause in ranked:
+        category = clause.get("category", "")
+        meta = CATEGORY_META.get(category, {})
+        concerns.append(
+            {
+                "clause_id": clause.get("id"),
+                "category": category,
+                "label": meta.get("label", category.replace("_", " ").title()),
+                "risk_level": clause.get("risk_level"),
+                "quote": _clip(clause.get("original_text", ""), 360),
+                "plain_english": _clip(clause.get("simplified_text", ""), 360),
+                "why_it_matters": meta.get("why", "Review this clause for its practical effect."),
+                "recommended_action": meta.get("action", "Review the clause and consider asking the company to clarify it."),
+                "source_location": clause.get("source_location"),
+                "confidence": clause.get("confidence"),
+            }
+        )
+        if len(concerns) >= limit:
+            break
+    return concerns
+
+
+def _build_actions(clauses: List[dict], deadlines: List[dict]) -> List[dict]:
+    grouped: Dict[str, List[dict]] = {}
+    for clause in clauses:
+        grouped.setdefault(clause.get("category", ""), []).append(clause)
+
+    priority_for = {"CRITICAL": "now", "HIGH": "now", "MEDIUM": "soon", "LOW": "good_to_know"}
+    actions: List[dict] = [
+        {
+            "id": "keep-copy",
+            "priority": "soon",
+            "title": "Keep a dated copy of these terms",
+            "detail": "Save the document or share link so you can prove which version you accepted if it changes later.",
+            "clause_ids": [],
+            "deadline": None,
+        }
+    ]
+
+    for category, group in grouped.items():
+        meta = CATEGORY_META.get(category)
+        if not meta:
+            continue
+        level = max(group, key=lambda c: SEVERITY_RANK.get(c.get("risk_level", "LOW"), 0))
+        risk = level.get("risk_level", "LOW")
+        matching_deadline = next(
+            (d for d in deadlines if d.get("category") == category),
+            None,
+        )
+        actions.append(
+            {
+                "id": f"action-{category}",
+                "priority": priority_for.get(risk, "soon"),
+                "title": meta.get("short", meta.get("label", category)),
+                "detail": meta.get("action", ""),
+                "clause_ids": [c.get("id") for c in group],
+                "deadline": matching_deadline,
+            }
+        )
+
+    order = {"now": 0, "soon": 1, "good_to_know": 2}
+    actions.sort(key=lambda a: order.get(a.get("priority"), 3))
+    return actions
+
+
+_UNIT_DAYS = {
+    "day": 1,
+    "days": 1,
+    "business day": 1,
+    "business days": 1,
+    "calendar day": 1,
+    "calendar days": 1,
+    "week": 7,
+    "weeks": 7,
+    "month": 30,
+    "months": 30,
+    "year": 365,
+    "years": 365,
+}
+
+_DURATION_RE = re.compile(
+    r"(?P<num>\d{1,4})\s*(?P<unit>calendar\s+days?|business\s+days?|days?|weeks?|months?|years?)",
+    re.IGNORECASE,
+)
+
+
+def _extract_deadlines(clauses: List[dict], full_text: str) -> List[dict]:
+    deadlines: List[dict] = []
+    seen: set[tuple[str, str]] = set()
+
+    for clause in clauses:
+        text = clause.get("original_text") or ""
+        lower = text.lower()
+        for match in _DURATION_RE.finditer(text):
+            start, end = match.span()
+            context = lower[max(0, start - 110): min(len(lower), end + 110)]
+            label = _deadline_label(context)
+            if not label:
+                continue
+            raw = match.group(0)
+            key = (label, raw.lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            unit = " ".join(match.group("unit").lower().split())
+            days = int(match.group("num")) * _UNIT_DAYS.get(unit, 1)
+            if days > 3650:
+                continue
+            deadlines.append(
+                {
+                    "label": label,
+                    "value": raw,
+                    "days": days,
+                    "context": _clip(text[max(0, start - 90): min(len(text), end + 90)].strip(), 260),
+                    "clause_id": clause.get("id"),
+                    "category": clause.get("category"),
+                    "confidence": 0.8 if label != "Stated period" else 0.55,
+                }
+            )
+
+    if not deadlines and full_text:
+        for match in _DURATION_RE.finditer(full_text):
+            start, end = match.span()
+            context = full_text.lower()[max(0, start - 110): min(len(full_text), end + 110)]
+            label = _deadline_label(context)
+            if not label:
+                continue
+            raw = match.group(0)
+            key = (label, raw.lower())
+            if key in seen:
+                continue
+            seen.add(key)
+            unit = " ".join(match.group("unit").lower().split())
+            deadlines.append(
+                {
+                    "label": label,
+                    "value": raw,
+                    "days": int(match.group("num")) * _UNIT_DAYS.get(unit, 1),
+                    "context": _clip(full_text[max(0, start - 90): min(len(full_text), end + 90)].strip(), 260),
+                    "clause_id": None,
+                    "category": None,
+                    "confidence": 0.5,
+                }
+            )
+
+    deadlines.sort(key=lambda d: (d.get("days") or 0))
+    return deadlines[:12]
+
+
+def _deadline_label(context: str) -> Optional[str]:
+    for keywords, label in DEADLINE_KEYWORDS:
+        if any(keyword in context for keyword in keywords):
+            return label
+    return None
+
+
+_MONEY_RE = re.compile(
+    r"(?:(?:USD|EUR|GBP|INR|CAD|AUD)\s?)?(?:[$€£₹]\s?\d[\d,]*(?:\.\d{2})?|\b\d+(?:\.\d+)?\s?%)",
+    re.IGNORECASE,
+)
+_MONEY_CONTEXT = (
+    "fee",
+    "charge",
+    "price",
+    "cost",
+    "payment",
+    "subscription",
+    "penalty",
+    "late",
+    "interest",
+    "refund",
+    "cancellation",
+    "billing",
+)
+
+
+def _extract_money_terms(clauses: List[dict]) -> List[dict]:
+    terms: List[dict] = []
+    seen: set[str] = set()
+    for clause in clauses:
+        text = clause.get("original_text") or ""
+        lower = text.lower()
+        for match in _MONEY_RE.finditer(text):
+            start, end = match.span()
+            context = lower[max(0, start - 100): min(len(lower), end + 100)]
+            if not any(keyword in context for keyword in _MONEY_CONTEXT):
+                continue
+            value = match.group(0).strip()
+            if value.lower() in seen:
+                continue
+            seen.add(value.lower())
+            terms.append(
+                {
+                    "value": value,
+                    "context": _clip(text[max(0, start - 100): min(len(text), end + 100)].strip(), 280),
+                    "clause_id": clause.get("id"),
+                    "category": clause.get("category"),
+                }
+            )
+    return terms[:12]
+
+
+def _rights_summary(clauses: List[dict], full_text: str) -> dict:
+    text = f"{full_text} " + " ".join(c.get("original_text", "") for c in clauses)
+    lower = text.lower()
+
+    frameworks = []
+    for name, keywords in RIGHTS_KEYWORDS.items():
+        if any(keyword in lower for keyword in keywords):
+            frameworks.append(name)
+
+    categories = {c.get("category") for c in clauses}
+    items: List[dict] = []
+
+    if "user_rights" in categories or "data_collection" in categories:
+        items.append({"right": "Access a copy of your personal data", "basis": "Document references access rights", "clause_category": "user_rights"})
+    if "user_rights" in categories:
+        items.append({"right": "Correct inaccurate personal data", "basis": "Document references correction rights", "clause_category": "user_rights"})
+    if "account_deletion" in categories:
+        items.append({"right": "Delete your account or personal data", "basis": "Document describes deletion", "clause_category": "account_deletion"})
+    if "personal_information_usage" in categories:
+        items.append({"right": "Object to or restrict certain processing", "basis": "Document describes uses you may object to", "clause_category": "personal_information_usage"})
+    if "third_party_data_sharing" in categories:
+        items.append({"right": "Opt out of sale or sharing with third parties", "basis": "Document describes third-party sharing", "clause_category": "third_party_data_sharing"})
+    if "ccpa" in frameworks:
+        items.append({"right": "Non-discrimination for exercising privacy rights", "basis": "CCPA/CPRA applies", "clause_category": None})
+    if "gdpr" in frameworks:
+        items.append({"right": "Data portability", "basis": "GDPR applies", "clause_category": None})
+
+    notes = (
+        "These are rights described in the document or commonly available under the "
+        "detected privacy framework. Eligibility depends on your location and the "
+        "company's obligations."
+    )
+    return {"frameworks": frameworks, "items": items, "notes": notes}
+
+
+_QUESTION_MAP = {
+    "third_party_data_sharing": [
+        "Which third parties receive my data, and what do they do with it?",
+        "Can I opt out of data sharing or sale?",
+    ],
+    "automatic_subscription_renewal": [
+        "When exactly will my subscription renew and at what price?",
+        "What is the deadline and method for cancelling before renewal?",
+    ],
+    "arbitration": [
+        "Can I opt out of arbitration, and what is the opt-out deadline?",
+        "Who pays the arbitrator's fees if a dispute arises?",
+    ],
+    "liability_limitations": [
+        "What is the maximum amount the company would owe if it caused harm?",
+    ],
+    "indemnification": [
+        "Which claims would I have to cover, and are legal fees included?",
+    ],
+    "unilateral_modification_of_terms": [
+        "Will you notify me before changing these terms, and how?",
+    ],
+    "content_ownership": [
+        "Do I keep ownership of the content I upload?",
+    ],
+    "license_granted_to_platform": [
+        "What can you do with the content I upload, and for how long?",
+    ],
+    "data_retention": [
+        "How long will you keep my data after I close my account?",
+    ],
+    "account_deletion": [
+        "How do I delete my account, and what data is retained afterwards?",
+    ],
+    "cancellation_and_refunds": [
+        "Can I get a refund, and what is the cancellation window?",
+    ],
+}
+
+
+def _questions(clauses: List[dict]) -> List[str]:
+    categories = {c.get("category") for c in clauses}
+    questions: List[str] = []
+    for category, items in _QUESTION_MAP.items():
+        if category in categories:
+            questions.extend(items)
+    questions = list(dict.fromkeys(questions))
+    if not questions:
+        questions = [
+            "Which clauses create the biggest obligation for me?",
+            "Can I cancel or delete my account without penalty?",
+        ]
+    return questions[:8]
+
+
+def _positives(clauses: List[dict]) -> List[str]:
+    categories = {c.get("category") for c in clauses}
+    return [message for category, message in POSITIVE_MESSAGES.items() if category in categories]
+
+
+_DATE_RE = re.compile(
+    r"(?:effective|last\s+updated|last\s+revised|updated|revised)\s*(?:on|as\s+of|:)?\s*"
+    r"([A-Z][a-z]{2,9}\s+\d{1,2},\s+\d{4}|\d{1,2}/\d{1,2}/\d{4})",
+    re.IGNORECASE,
+)
+
+
+def _document_date(text: str) -> Optional[dict]:
+    if not text:
+        return None
+    match = _DATE_RE.search(text[:8000])
+    if not match:
+        return None
+    return {"label": "Document date", "value": match.group(1)}
+
+
+def _clip(text: str, limit: int) -> str:
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "…"
+
+
+def build_rights_letter(
+    brief: dict,
+    framework: str,
+    name: Optional[str] = None,
+    email: Optional[str] = None,
+    company: Optional[str] = None,
+) -> dict:
+    """Generate a ready-to-send GDPR or CCPA/CPRA rights request letter."""
+    framework = (framework or "gdpr").lower()
+    if framework not in ("gdpr", "ccpa"):
+        raise ValueError("Unsupported framework. Choose gdpr or ccpa.")
+
+    document = brief.get("document") or {}
+    subject_company = company or _company_from_url(document.get("source_url")) or "[Company name]"
+    requester = name or "[Your full name]"
+    requester_email = email or "[Your email address]"
+    doc_name = document.get("filename") or "the terms of service"
+    source_url = document.get("source_url")
+    detected = ", ".join(
+        f"{c.get('label')} ({c.get('risk_level')})" for c in (brief.get("top_concerns") or [])[:3]
+    )
+
+    if framework == "gdpr":
+        subject = f"GDPR data subject request — access, correction, and erasure ({doc_name})"
+        body = f"""To: {subject_company} — Privacy Team / Data Protection Officer
+
+From: {requester} <{requester_email}>
+Date: {datetime.now(timezone.utc).date().isoformat()}
+Subject: {subject}
+
+I am writing to exercise my rights under the EU General Data Protection Regulation (GDPR), including Article 15 (access), Article 16 (rectification), Article 17 (erasure), Article 18 (restriction), Article 20 (portability), and Article 21 (objection).
+
+I have reviewed {doc_name}{f' at {source_url}' if source_url else ''}. The analysis identified clauses concerning: {detected or 'personal data handling'}.
+
+Please provide:
+1. Confirmation of whether you process personal data about me, and a copy of that data.
+2. The purposes of processing, categories of data, recipients, and retention periods.
+3. The source of the data, if it was not collected directly from me.
+4. Correction of any inaccurate personal data.
+5. Erasure of my personal data where a GDPR ground applies.
+6. Confirmation of any profiling or automated decision-making, and meaningful information about the logic involved.
+
+If you rely on consent, I withdraw any consent to non-essential processing and marketing. If you rely on legitimate interests, please provide the balancing assessment.
+
+Please respond within one month of receiving this request, as required by Article 12(3). If you need an extension, please tell me within that period and explain why.
+
+If you cannot fulfil part of this request, please explain the legal basis for refusal and how I can complain to a supervisory authority.
+
+Sincerely,
+{requester}
+"""
+    else:
+        subject = f"CCPA/CPRA privacy request — know, delete, and opt out ({doc_name})"
+        body = f"""To: {subject_company} — Privacy Team
+
+From: {requester} <{requester_email}>
+Date: {datetime.now(timezone.utc).date().isoformat()}
+Subject: {subject}
+
+I am a California resident writing to exercise my rights under the California Consumer Privacy Act (CCPA), as amended by the CPRA.
+
+I have reviewed {doc_name}{f' at {source_url}' if source_url else ''}. The analysis identified clauses concerning: {detected or 'personal information handling'}.
+
+Please provide, covering the 12-month period before this request:
+1. The categories of personal information you collected about me.
+2. The categories of sources from which the information was collected.
+3. The business or commercial purposes for collecting, selling, or sharing it.
+4. The categories of third parties to whom you disclosed it.
+5. The specific pieces of personal information you hold about me.
+6. The categories of personal information you sold or shared, and the categories of recipients.
+
+I also request:
+- Deletion of my personal information, subject to applicable exceptions.
+- Correction of inaccurate personal information.
+- Opt-out of the sale or sharing of my personal information.
+- Limits on the use of sensitive personal information, where applicable.
+
+Please do not discriminate against me for exercising these rights. You may verify my identity, but please use the least intrusive method available.
+
+Please respond within 45 days as required by the CCPA, or notify me if an extension is permitted.
+
+Sincerely,
+{requester}
+"""
+
+    filename = f"clauseclear-{framework}-request-{brief.get('analysis_id')}.txt"
+    return {
+        "framework": framework,
+        "subject": subject,
+        "body": body.strip() + "\n",
+        "filename": filename,
+        "disclaimer": DISCLAIMER,
+    }
+
+
+def _company_from_url(url: Optional[str]) -> Optional[str]:
+    if not url:
+        return None
+    from urllib.parse import urlparse
+
+    host = urlparse(url).hostname or ""
+    if host.startswith("www."):
+        host = host[4:]
+    return host or None
+
+
+def build_brief_markdown(brief: dict) -> str:
+    """Render the brief as portable Markdown for export or sharing."""
+    lines: List[str] = []
+    document = brief.get("document") or {}
+    lines.append(f"# ClauseClear Decision Brief — {document.get('filename', 'Document')}")
+    lines.append("")
+    lines.append(f"**Grade: {brief.get('grade')} ({brief.get('score')}/100)** — {brief.get('verdict')}")
+    lines.append("")
+    lines.append(brief.get("headline", ""))
+    lines.append("")
+
+    if brief.get("top_concerns"):
+        lines.append("## Top concerns")
+        for concern in brief["top_concerns"]:
+            lines.append(f"### {concern.get('label')} — {concern.get('risk_level')}")
+            lines.append(f"> {concern.get('quote')}")
+            lines.append("")
+            lines.append(concern.get("why_it_matters", ""))
+            lines.append("")
+            lines.append(f"**What to do:** {concern.get('recommended_action', '')}")
+            lines.append("")
+
+    if brief.get("actions"):
+        lines.append("## Action plan")
+        for action in brief["actions"]:
+            deadline = action.get("deadline")
+            suffix = f" (deadline: {deadline.get('label')} — {deadline.get('value')})" if deadline else ""
+            lines.append(f"- **[{action.get('priority', '').upper()}] {action.get('title')}** — {action.get('detail')}{suffix}")
+        lines.append("")
+
+    if brief.get("deadlines"):
+        lines.append("## Dates and deadlines")
+        for deadline in brief["deadlines"]:
+            lines.append(f"- **{deadline.get('label')}:** {deadline.get('value')} — {deadline.get('context')}")
+        lines.append("")
+
+    if brief.get("money_terms"):
+        lines.append("## Money terms")
+        for term in brief["money_terms"]:
+            lines.append(f"- **{term.get('value')}** — {term.get('context')}")
+        lines.append("")
+
+    if brief.get("questions_to_ask"):
+        lines.append("## Questions to ask the company")
+        for question in brief["questions_to_ask"]:
+            lines.append(f"- {question}")
+        lines.append("")
+
+    if brief.get("rights", {}).get("items"):
+        lines.append("## Your data rights")
+        for item in brief["rights"]["items"]:
+            lines.append(f"- **{item.get('right')}** — {item.get('basis')}")
+        lines.append("")
+
+    if brief.get("positives"):
+        lines.append("## What looks reasonable")
+        for positive in brief["positives"]:
+            lines.append(f"- {positive}")
+        lines.append("")
+
+    lines.append("---")
+    lines.append(brief.get("disclaimer", DISCLAIMER))
+    lines.append("")
+    return "\n".join(lines)

@@ -17,8 +17,22 @@ from starlette.status import (
 )
 
 from app.config import settings, validate_production_settings
-from app.api import auth, health, ingestion, analysis, chat, comparison, history, report, documents
+from app.api import (
+    auth,
+    health,
+    ingestion,
+    analysis,
+    chat,
+    comparison,
+    history,
+    report,
+    documents,
+    shares,
+    watches,
+)
 from app.models.user import User  # noqa: F401  (ensures users table is registered)
+from app.models.share import AnalysisShare  # noqa: F401
+from app.models.watch import WatchedDocument, WatchEvent  # noqa: F401
 from app.middleware.errors import ErrorHandlingMiddleware
 from app.middleware.rate_limiting import RateLimitingMiddleware
 from app.services.metrics_service import (
@@ -92,6 +106,8 @@ app.include_router(comparison.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
 app.include_router(report.router, prefix="/api")
 app.include_router(documents.router, prefix="/api")
+app.include_router(shares.router, prefix="/api")
+app.include_router(watches.router, prefix="/api")
 
 
 def _error_shape(status_code: int, code: str, message: str, headers: dict | None = None) -> JSONResponse:

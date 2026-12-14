@@ -121,6 +121,8 @@ npm run preview   # or serve dist/ with nginx/Caddy
 | `SECRET_KEY` | Random string for sessions | `change-me-in-production` | **Yes** |
 | `DEBUG` | Enable debug mode | `false` | No |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:5173` | Yes |
+| `BASE_URL` | Public backend URL, used for OAuth callbacks | `http://127.0.0.1:8000` | Yes |
+| `FRONTEND_URL` | Public frontend URL, used to build share links | `http://127.0.0.1:5173` | Yes |
 | `DATABASE_URL` | SQLAlchemy connection string | `sqlite:///./clauseclear.db` | No |
 | `LLM_PROVIDER` | `none` \| `ollama` \| `openai-compatible` | `none` | No |
 | `OPENAI_API_KEY` | OpenAI-compatible API key | `` | No (if using LLM) |
@@ -180,6 +182,52 @@ ClauseClear uses SQLAlchemy, so switching databases is straightforward:
 - [ ] Set `DATABASE_URL` to PostgreSQL for production workloads
 - [ ] Configure rate limits appropriately for your traffic
 - [ ] Set up document retention (`DOCUMENT_RETENTION_DAYS`)
+
+### Database Migrations
+
+Run migrations during deployment, before starting the new application version:
+
+```bash
+cd backend
+python -m alembic upgrade head
+```
+
+The current head includes the users/ownership migration and the sharing/watchlist migration (`analysis_shares`, `watched_documents`, `watch_events`).
+
+### Scheduled Jobs
+
+ClauseClear ships two idempotent sweep CLIs. Run them from cron, systemd timers, or Windows Task Scheduler.
+
+**Retention sweep** — delete documents past `DOCUMENT_RETENTION_DAYS`:
+
+```bash
+cd backend
+python -m scripts.retention_sweep --dry-run   # preview
+python -m scripts.retention_sweep             # apply
+```
+
+**Watch sweep** — re-fetch watched terms pages that are due:
+
+```bash
+cd backend
+python -m scripts.watch_sweep                 # due watches
+python -m scripts.watch_sweep --force         # all active watches
+python -m scripts.watch_sweep --limit 200     # bound work per run
+```
+
+Example cron entry (daily at 03:00):
+
+```cron
+0 3 * * * cd /srv/clauseclear/backend && .venv/bin/python -m scripts.watch_sweep >> /var/log/clauseclear-watch.log 2>&1
+```
+
+Windows Task Scheduler action:
+
+```powershell
+powershell.exe -NoProfile -Command "cd C:\path\to\clauseclear\backend; python -m scripts.watch_sweep"
+```
+
+The sweep records an in-app `WatchEvent` for every check. Email or push delivery is not yet included; the Watchlist page surfaces unread changes.
 
 ### Monitoring
 

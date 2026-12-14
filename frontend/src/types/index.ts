@@ -69,10 +69,15 @@ export interface ChatResponse {
 
 export interface ClauseDiff {
   clause_id: number;
+  analysis_id?: number | null;
   category: string;
   change_type: "added" | "removed" | "modified";
   text_a: string | null;
   text_b: string | null;
+  similarity?: number;
+  risk_level_a?: RiskLevel | null;
+  risk_level_b?: RiskLevel | null;
+  risk_delta?: number;
   impact: string | null;
 }
 
@@ -83,6 +88,8 @@ export interface ComparisonResponse {
   removed: ClauseDiff[];
   modified: ClauseDiff[];
   impact_summary: string | null;
+  counts?: { added: number; removed: number; modified: number; total: number };
+  risk_changes?: { escalated: number; reduced: number; unchanged: number };
 }
 
 export interface IngestResponse {
@@ -121,4 +128,130 @@ export interface User {
 export interface OAuthProvider {
   name: string;
   configured: boolean;
+}
+
+export interface BriefDeadline {
+  label: string;
+  value: string;
+  days: number;
+  context: string;
+  clause_id: number | null;
+  category: string | null;
+  confidence: number;
+}
+
+export interface BriefConcern {
+  clause_id: number;
+  category: string;
+  label: string;
+  risk_level: RiskLevel;
+  quote: string;
+  plain_english: string | null;
+  why_it_matters: string;
+  recommended_action: string;
+  source_location: string | null;
+  confidence: number | null;
+}
+
+export interface BriefAction {
+  id: string;
+  priority: "now" | "soon" | "good_to_know";
+  title: string;
+  detail: string;
+  clause_ids: number[];
+  deadline: BriefDeadline | null;
+}
+
+export interface BriefRight {
+  right: string;
+  basis: string;
+  clause_category: string | null;
+}
+
+export interface DecisionBrief {
+  analysis_id: number;
+  document: {
+    id: number | null;
+    filename: string;
+    source_type: string;
+    source_url: string | null;
+    uploaded_at: string | null;
+  };
+  generated_at: string;
+  score: number;
+  grade: string;
+  verdict: string;
+  headline: string;
+  risk_distribution: Record<RiskLevel, number>;
+  document_date: { label: string; value: string } | null;
+  top_concerns: BriefConcern[];
+  actions: BriefAction[];
+  deadlines: BriefDeadline[];
+  money_terms: Array<{
+    value: string;
+    context: string;
+    clause_id: number | null;
+    category: string | null;
+  }>;
+  rights: {
+    frameworks: string[];
+    items: BriefRight[];
+    notes: string;
+  };
+  questions_to_ask: string[];
+  positives: string[];
+  stats: {
+    total_clauses: number;
+    high_or_critical: number;
+    categories_detected: number;
+    categories_available: number;
+  };
+  disclaimer: string;
+}
+
+export interface ShareLink {
+  id: number;
+  analysis_id: number;
+  token: string;
+  created_at: string | null;
+  expires_at: string | null;
+  revoked_at: string | null;
+  view_count: number;
+  last_viewed_at: string | null;
+  url: string;
+}
+
+export interface SharedReport {
+  share: ShareLink;
+  analysis: Analysis;
+  brief: DecisionBrief;
+}
+
+export interface Watch {
+  id: number;
+  url: string;
+  label: string | null;
+  check_interval_days: number;
+  is_active: boolean;
+  last_document_id: number | null;
+  last_analysis_id: number | null;
+  last_checked_at: string | null;
+  last_change_at: string | null;
+  last_status: "pending" | "first_check" | "changed" | "unchanged" | "error";
+  last_error: string | null;
+  unread_events: number;
+  created_at: string | null;
+}
+
+export interface WatchEvent {
+  id: number;
+  watch_id: number;
+  document_id: number | null;
+  analysis_id: number | null;
+  previous_analysis_id: number | null;
+  change_type: "first_check" | "changed" | "unchanged" | "error";
+  summary: string | null;
+  diff: ComparisonResponse | null;
+  seen: boolean;
+  created_at: string | null;
 }

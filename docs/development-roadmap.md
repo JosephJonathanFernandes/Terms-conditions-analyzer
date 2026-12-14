@@ -58,10 +58,21 @@
 - Login/register/callback UI, token persistence, gated History and Documents pages
 - 87 backend pytest tests, 19 frontend Vitest tests
 
-## Phase 9: Future Enhancements (Backlog)
+## Phase 9: Decision Brief, Sharing, Rights Letters, and Change Watch — Complete
+- Deterministic Decision Brief: score/grade/verdict, ranked concerns, action plan, deadlines, money terms, data rights, questions, positives
+- GDPR and CCPA/CPRA rights-request generator with pre-filled detected clauses
+- PDF/TXT/JSON exports upgraded to the full Decision Brief with an evidence table
+- Read-only share links with expiry, revocation, and view counts; no account needed to view
+- Watchlist: URL snapshots, on-demand and bulk checks, clause-level diffs, unread events, scheduling CLI
+- Comparison engine rewritten to match clauses by category and text similarity, with risk deltas and impact summaries
+- Fixed ingestion → analysis → results routing, clause detail lookup, and authenticated exports
+- Alembic migration for `analysis_shares`, `watched_documents`, and `watch_events`
+- 108 backend pytest tests, 22 frontend Vitest tests
+
+## Phase 10: Future Enhancements (Backlog)
 - Multi-worker Redis-backed rate limiting
 - Multi-language support
-- Scheduled retention sweep CLI
+- Email or push delivery for watch changes (currently in-app + CLI sweep)
 - Prometheus metrics endpoint
 - Code-splitting for large frontend bundle
 - OCR language packs (non-English scanned PDFs)

@@ -23,10 +23,10 @@ CLAUSE_PATTERNS = [
         (r"for\s+(?:marketing|advertising|promotional)\s+purposes", 2),
     ]),
     ("third_party_data_sharing", [
-        (r"share\s+(?:your|personal|user)\s+(?:data|information)\s+with", 3),
+        (r"share\s+(?:your\s+)?(?:personal\s+)?(?:data|information)\s+with", 3),
         (r"third.?part", 2),
-        (r"sell\s+(?:your|personal|user)\s+(?:data|information)", 3),
-        (r"disclose\s+(?:your|personal|user)\s+(?:data|information)", 2),
+        (r"sell\s+(?:your\s+)?(?:personal\s+)?(?:data|information)", 3),
+        (r"disclose\s+(?:your\s+)?(?:personal\s+)?(?:data|information)", 2),
         (r"data\s+(?:brokers|partners|vendors)", 2),
     ]),
     ("cookies_and_tracking", [
@@ -37,11 +37,14 @@ CLAUSE_PATTERNS = [
         (r"do\s+not\s+track", 1),
     ]),
     ("data_retention", [
-        (r"retain\s+(?:your|personal|user)\s+(?:data|information)", 3),
-        (r"keep\s+(?:your|personal|user)\s+(?:data|information)", 2),
+        (r"retain\s+(?:your\s+)?(?:personal\s+)?(?:data|information)", 3),
+        (r"keep\s+(?:your\s+)?(?:personal\s+)?(?:data|information)", 2),
+        (r"store\s+(?:your\s+)?(?:personal\s+)?(?:data|information)", 2),
+        (r"we\s+(?:retain|keep|store)", 2),
         (r"storage\s+period", 2),
         (r"how\s+long\s+we\s+keep", 2),
         (r"retention\s+period", 2),
+        (r"data\s+retention", 2),
     ]),
     ("account_deletion", [
         (r"delete\s+your\s+account", 3),

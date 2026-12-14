@@ -16,6 +16,7 @@ from app.services.simplification_service import simplify
 from app.services.rag_service import answer_question as rag_answer
 from app.services.comparison_service import compare as svc_compare
 from app.services.report_service import build_report
+from app.services.brief_service import build_brief, build_rights_letter
 from app.services.metrics_service import record_analysis, record_clause
 
 
@@ -185,6 +186,76 @@ def get_analysis(analysis_id: int, owner_id: Optional[int] = None) -> Optional[d
         return _serialize(analysis, clauses)
 
 
+def get_clause(clause_id: int, owner_id: Optional[int] = None) -> Optional[dict]:
+    """Return a single clause with its analysis id and sibling clauses."""
+    with SessionLocal() as db:
+        clause = db.query(Clause).filter(Clause.id == clause_id).first()
+        if not clause:
+            return None
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == clause.analysis_id)
+            .first()
+        )
+        if not analysis:
+            return None
+
+        siblings = (
+            db.query(Clause)
+            .filter(Clause.analysis_id == clause.analysis_id)
+            .order_by(Clause.id)
+            .all()
+        )
+        related = [
+            {
+                "id": sibling.id,
+                "category": sibling.category,
+                "original_text": sibling.original_text,
+                "risk_level": sibling.risk_level,
+            }
+            for sibling in siblings
+            if sibling.id != clause.id and sibling.category == clause.category
+        ]
+
+        return {
+            "id": clause.id,
+            "analysis_id": clause.analysis_id,
+            "category": clause.category,
+            "original_text": clause.original_text,
+            "simplified_text": clause.simplified_text,
+            "risk_level": clause.risk_level,
+            "risk_rationale": clause.risk_rationale,
+            "confidence": clause.confidence,
+            "source_location": clause.source_location,
+            "paragraph_index": clause.paragraph_index,
+            "evidence": json.loads(clause.evidence_json) if clause.evidence_json else None,
+            "suggested_questions": (
+                json.loads(clause.suggested_questions_json)
+                if clause.suggested_questions_json
+                else None
+            ),
+            "created_at": clause.created_at.isoformat() if clause.created_at else None,
+            "related_clauses": related,
+        }
+
+
+def latest_analysis_for_document(
+    document_id: int, owner_id: Optional[int] = None
+) -> Optional[dict]:
+    """Return the newest analysis for a document, if one exists."""
+    with SessionLocal() as db:
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.document_id == document_id)
+            .order_by(Analysis.created_at.desc())
+            .first()
+        )
+        if not analysis:
+            return None
+        clauses = db.query(Clause).filter(Clause.analysis_id == analysis.id).all()
+        return _serialize(analysis, clauses)
+
+
 def list_history(owner_id: Optional[int] = None) -> list:
     with SessionLocal() as db:
         analyses = (
@@ -264,6 +335,59 @@ def compare_analyses(
         return svc_compare(a_data, b_data)
 
 
+def get_brief(analysis_id: int, owner_id: Optional[int] = None) -> dict:
+    """Build the deterministic Decision Brief for an analysis."""
+    with SessionLocal() as db:
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
+        if not analysis:
+            raise ValueError("Analysis not found")
+        document = db.query(Document).filter(Document.id == analysis.document_id).first()
+        a_data = _serialize(
+            analysis, db.query(Clause).filter(Clause.analysis_id == analysis.id).all()
+        )
+        return build_brief(
+            a_data,
+            _document_payload(document),
+            full_text=document.extracted_text if document else None,
+        )
+
+
+def get_rights_letter(
+    analysis_id: int,
+    framework: str,
+    owner_id: Optional[int] = None,
+    name: Optional[str] = None,
+    email: Optional[str] = None,
+    company: Optional[str] = None,
+) -> dict:
+    """Generate a GDPR or CCPA rights request letter for an analysis."""
+    brief = get_brief(analysis_id, owner_id=owner_id)
+    return build_rights_letter(
+        brief,
+        framework=framework,
+        name=name,
+        email=email,
+        company=company,
+    )
+
+
+def _document_payload(document: Optional[Document]) -> dict:
+    if not document:
+        return {}
+    return {
+        "id": document.id,
+        "filename": document.filename,
+        "source_type": document.source_type,
+        "source_url": document.source_url,
+        "uploaded_at": document.uploaded_at.isoformat() if document.uploaded_at else None,
+        "extracted_text": document.extracted_text,
+    }
+
+
 def get_report(analysis_id: int, owner_id: Optional[int] = None) -> dict:
     with SessionLocal() as db:
         analysis = (
@@ -274,10 +398,13 @@ def get_report(analysis_id: int, owner_id: Optional[int] = None) -> dict:
         if not analysis:
             raise ValueError("Analysis not found")
         document = db.query(Document).filter(Document.id == analysis.document_id).first()
-        a_data = _serialize(analysis, db.query(Clause).filter(Clause.analysis_id == analysis.id).all())
-        return build_report(a_data, {
-            "filename": document.filename if document else "Unknown",
-            "source_type": document.source_type if document else "unknown",
-            "source_url": document.source_url if document else None,
-            "uploaded_at": document.uploaded_at.isoformat() if document and document.uploaded_at else None,
-        })
+        clauses = db.query(Clause).filter(Clause.analysis_id == analysis.id).all()
+        a_data = _serialize(analysis, clauses)
+        document_payload = _document_payload(document)
+        report = build_report(a_data, document_payload)
+        report["brief"] = build_brief(
+            a_data,
+            document_payload,
+            full_text=document.extracted_text if document else None,
+        )
+        return report

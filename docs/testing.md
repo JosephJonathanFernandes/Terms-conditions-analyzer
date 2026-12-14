@@ -16,7 +16,7 @@ cd backend
 python -m pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-### Test files
+The suite currently contains **108 tests**.
 
 | File | What it tests |
 |------|---------------|
@@ -29,6 +29,11 @@ python -m pytest tests/ --cov=app --cov-report=term-missing
 | `test_risk_engine.py` | Risk levels, escalation/de-escalation, distribution |
 | `test_rate_limiting.py` | Rate limiter window logic |
 | `test_error_middleware.py` | Error response shapes, request IDs |
+| `test_auth.py` | Registration, login, JWT, per-user scoping |
+| `test_brief.py` | Decision Brief, deadlines, rights detection, GDPR/CCPA letters, exports, document→analysis and clause endpoints |
+| `test_comparison_service.py` | Content-based clause matching, added/removed/rewritten detection, risk deltas, API comparison |
+| `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership |
+| `test_watches.py` | Snapshot creation, unchanged/changed checks, event history, unread counts, ownership |
 
 ### Coverage target
 
@@ -53,6 +58,7 @@ npm test
 | `src/components/__tests__/skeleton.test.tsx` | Skeleton loading states |
 | `src/components/__tests__/dropzone.test.tsx` | Drag-and-drop upload |
 | `src/components/__tests__/risk-distribution-chart.test.tsx` | Recharts charts |
+| `src/components/__tests__/decision-brief.test.tsx` | Decision Brief rendering, checklist persistence, read-only shared mode |
 
 ### Run UI mode
 
@@ -115,8 +121,10 @@ A sample GitHub Actions workflow would:
 
 - Place tests in `backend/tests/`
 - Use the `client` fixture from `conftest.py`
-- Use the `clean_db` fixture for tests that create documents
+- Use the `clean_db` fixture for tests that create documents, analyses, shares, or watches
 - Follow the existing AAA (Arrange-Act-Assert) pattern
+- Never call the network in tests. Monkeypatch `app.services.extraction_service.extract_url` and `app.services.watch_service.validate_url` for watch tests
+- For user-scoped features, register a user through `/auth/register`, log in through `/auth/login`, and pass the bearer token
 
 ### Frontend
 

@@ -156,6 +156,42 @@ Runs clause detection, risk assessment, and simplification. Returns the full ana
 
 Returns the stored analysis result.
 
+`GET /api/documents/{id}/analysis`
+
+Returns the newest analysis for a document. Use this after ingestion, which returns a `document_id`, to resolve the report without guessing an analysis id.
+
+`GET /api/clauses/{id}`
+
+Returns one clause, its risk and evidence fields, and related clauses from the same analysis/category.
+
+`GET /api/analysis/{id}/brief`
+
+Returns the deterministic **Decision Brief** used by the results dashboard and exports:
+
+```json
+{
+  "analysis_id": 1,
+  "score": 62,
+  "grade": "C",
+  "verdict": "Review the key clauses before accepting",
+  "headline": "3 high-risk clauses need attention.",
+  "top_concerns": [{ "label": "Arbitration", "risk_level": "HIGH", "quote": "...", "why_it_matters": "...", "recommended_action": "..." }],
+  "actions": [{ "id": "action-arbitration", "priority": "now", "title": "Check the arbitration opt-out window", "deadline": { "label": "Arbitration opt-out window", "value": "30 days" } }],
+  "deadlines": [],
+  "money_terms": [],
+  "rights": { "frameworks": ["gdpr", "ccpa"], "items": [] },
+  "questions_to_ask": [],
+  "positives": [],
+  "stats": { "total_clauses": 12, "high_or_critical": 3 }
+}
+```
+
+`GET /api/analysis/{id}/rights-letter`
+
+Query params: `framework=gdpr|ccpa`, optional `name`, `email`, `company`, `download=true`.
+
+Returns a ready-to-send data-rights request whose subject and body reference the detected clauses and the correct statutory response window. With `download=true` the response is a `text/plain` attachment. The letter is a template, not legal advice.
+
 ### Document Management
 
 `GET /api/documents`
@@ -209,7 +245,64 @@ Returns a grounded answer with citations:
 
 Body: `{ "analysis_id_a": 1, "analysis_id_b": 2 }`
 
-Returns added, removed, and modified clauses with impact summaries.
+Clauses are matched within the same legal category by text similarity, so analysis-scoped IDs never produce false add/remove noise. Returns:
+
+- `added`, `removed`, `modified` arrays. Each item includes `category`, `text_a`/`text_b`, `risk_level_a`/`risk_level_b`, `risk_delta`, and a plain-language `impact`.
+- `counts` — `{ added, removed, modified, total }`.
+- `risk_changes` — `{ escalated, reduced, unchanged }`.
+- `impact_summary` — a one-line explanation of what changed.
+
+### Sharing
+
+Share links are read-only and require sign-in to create. Viewing a share link is public.
+
+`POST /api/analysis/{id}/share`
+
+Body: `{ "expires_in_days": 30 }` (1–365; omit or use `0` for no expiry).
+
+Returns the share record plus a frontend `url` of the form `{FRONTEND_URL}/share/{token}`.
+
+`GET /api/analysis/{id}/shares`
+
+Lists the caller's share links for an analysis, including view counts.
+
+`DELETE /api/shares/{token}`
+
+Revokes a link. Revoked and expired links return `404` from the public endpoint.
+
+`GET /api/shared/{token}`
+
+Public. Returns `{ share, analysis, brief }` and increments the view count. No account required.
+
+### Watchlist
+
+All watch endpoints require sign-in.
+
+`POST /api/watches`
+
+Body: `{ "url": "https://example.com/terms", "label": "Example", "check_interval_days": 7 }`
+
+Creates a watch and immediately captures the first snapshot. Returns `400` for a blocked URL and enforces a 25-watch limit per account.
+
+`GET /api/watches` — list watches with unread event counts.
+
+`GET /api/watches/{id}` — one watch.
+
+`PATCH /api/watches/{id}` — update `label`, `check_interval_days`, or `is_active`.
+
+`DELETE /api/watches/{id}` — remove the watch (existing reports remain in history).
+
+`POST /api/watches/{id}/check` — re-fetch now. Returns `{ watch, event, changed, comparison }`.
+
+`POST /api/watches/check-all?due_only=true&limit=20` — re-check the caller's due watches.
+
+`GET /api/watches/unread-count` — unread change/error event count.
+
+`GET /api/watches/{id}/events?limit=50` — event history, including the stored clause diff.
+
+`POST /api/watches/{id}/events/seen` — mark events read.
+
+For unattended checks, see `backend/scripts/watch_sweep.py`.
 
 ### History
 
@@ -225,7 +318,11 @@ Deletes an analysis record.
 
 `GET /api/report/{id}/pdf`
 
-Downloads a PDF report of the analysis.
+Downloads a PDF Decision Brief: grade, ranked concerns with quoted evidence, action plan, deadlines, money terms, questions, data rights, and an evidence table.
+
+`GET /api/report/{id}/txt` and `GET /api/report/{id}/json`
+
+The same content in plain text or structured JSON (the JSON includes the full `brief` object). All report endpoints honor owner scoping.
 
 ## OpenAPI Docs
 

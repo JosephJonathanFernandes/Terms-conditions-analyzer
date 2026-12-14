@@ -13,15 +13,17 @@ ClauseClear is a full-stack web application that helps ordinary users understand
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                      Frontend (React + Vite)                │
-│  Landing | Analysis | Results | Q&A | Compare | History     │
-│  Documents                                                       │
+│  Landing | Brief | Results | Q&A | Compare | History        │
+│  Watchlist | Shared report | Documents                      │
 └──────────────────┬──────────────────────────────────────────┘
                    │ HTTPS/JSON (CORS-restricted, rate-limited)
 ┌──────────────────▼──────────────────────────────────────────┐
 │                    Backend (FastAPI)                        │
 │  /api/ingest   /api/analyze   /api/chat                     │
 │  /api/compare  /api/history   /api/documents                │
-│  /api/report   /api/export                                  │
+│  /api/analysis/{id}/brief   /api/analysis/{id}/rights-letter│
+│  /api/analysis/{id}/share   /api/shared/{token}             │
+│  /api/watches  /api/report    /health                       │
 └──────────────┬───────────┬───────────┬─────────────────────┘
                │           │           │
     ┌──────────▼──┐ ┌──────▼──────┐ ┌─▼─────────────┐
@@ -44,7 +46,8 @@ ClauseClear is a full-stack web application that helps ordinary users understand
                │
     ┌──────────▼──────────────────────────────────────────┐
     │                      SQLite                           │
-    │  documents, analyses, clauses, analysis_history      │
+    │  users, documents, analyses, clauses, shares,         │
+    │  watched_documents, watch_events                      │
     │  (PostgreSQL-swappable via DATABASE_URL)             │
     └──────────────────────────────────────────────────────┘
 ```
@@ -60,19 +63,20 @@ ClauseClear is a full-stack web application that helps ordinary users understand
 ## 4. Layer Responsibilities
 
 ### Frontend (React + TypeScript + Vite + Tailwind)
-- Pages: Landing, Analysis, Results Dashboard, Ask Your Terms (Q&A), Compare Documents, History, Documents, Clause Detail
-- State management: React Query (server state), React hooks (local state)
+- Pages: Landing, Results Dashboard (Decision Brief + evidence), Ask Your Terms (Q&A), Compare Documents, History, Documents, Clause Detail, Watchlist, Shared Report
+- State management: React Query (server state), React hooks (local state); action-checklist progress stored per analysis in `localStorage`
 - UI: Tailwind CSS, Lucide icons, Recharts charts, Sonner toasts, Framer Motion
 - Accessibility: ARIA labels, focus management, prefers-reduced-motion
 
 ### Backend (FastAPI + Python)
-- `api/` — route handlers (ingestion, analysis, chat, comparison, history, documents, report, health)
-- `services/` — business logic (ingestion, extraction, clause_detection, risk_engine, simplification, llm_provider, rag, comparison, export, report)
+- `api/` — route handlers (ingestion, analysis, chat, comparison, history, documents, report, shares, watches, health)
+- `services/` — business logic (ingestion, extraction, clause_detection, risk_engine, simplification, llm_provider, rag, comparison, brief, share, watch, export, report, retention)
 - `middleware/` — error handling, rate limiting
-- `models/` — SQLAlchemy models (document, clause, analysis)
+- `models/` — SQLAlchemy models (user, document, clause, analysis, share, watch)
 - `schemas/` — Pydantic request/response schemas
 - `database/` — SQLite engine/session, PostgreSQL-swappable
 - `security/` — SSRF guard, file validation, filename sanitization, HTML sanitization
+- `scripts/` — retention sweep and watch sweep CLIs
 - `utils/` — logging, config, text helpers
 
 ### Data Flow
@@ -86,14 +90,21 @@ ClauseClear is a full-stack web application that helps ordinary users understand
 7. Clause detection engine segments text into clauses and classifies into 21 categories (rule-based baseline)
 8. Risk engine assigns LOW/MEDIUM/HIGH/CRITICAL with rationale + evidence
 9. Optional LLM (OpenAI-compatible or Ollama) simplifies clauses; rule-based fallback when no LLM
-10. RAG service indexes chunks for Q&A with TF-IDF retrieval
-11. Results stored in SQLite; report generated; PDF/TXT/JSON export available
+10. Deterministic brief service derives the grade, ranked concerns, action plan, deadlines, money terms, and rights summary
+11. RAG service indexes chunks for Q&A with TF-IDF retrieval
+12. Results stored in SQLite; report generated; PDF/TXT/JSON export available
+13. Share links resolve the owner-scoped analysis and brief through an expiring, revocable token
+14. Watch checks re-fetch a URL, store a new snapshot only when the content hash changes, and compare it with the previous analysis
 
 ## 5. Data Models (SQLite, PostgreSQL-ready)
 
 - **Document**: id, filename, source_type, source_url, content_hash, file_size, mime_type, extracted_text, metadata_json, status, failure_reason, page_count, language, extraction_warnings_json, downloaded_at, uploaded_at, retention_delete_at
 - **Analysis**: id, document_id, status, summary, risk_distribution_json, explanation_level, llm_mode, created_at
 - **Clause**: id, analysis_id, category, original_text, simplified_text, risk_level, risk_rationale, confidence, source_location, paragraph_index, evidence_json, suggested_questions_json, created_at
+- **User**: id, email, username, hashed_password, oauth_provider, oauth_id, is_active, is_superuser, role, created_at
+- **AnalysisShare**: id, analysis_id, created_by, token, created_at, expires_at, revoked_at, view_count, last_viewed_at
+- **WatchedDocument**: id, owner_id, url, label, check_interval_days, is_active, last_document_id, last_analysis_id, last_content_hash, last_checked_at, last_change_at, last_status, last_error, timestamps
+- **WatchEvent**: id, watch_id, document_id, analysis_id, previous_analysis_id, change_type, summary, diff_json, seen, created_at
 
 ## 6. AI Provider Abstraction
 
@@ -115,9 +126,10 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 
 ## 8. Testing
 
-- Backend: pytest (72 tests covering API, extraction, detection, risk, documents, rate limiting, errors)
-- Frontend: Vitest + React Testing Library (19 component tests)
+- Backend: pytest (108 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, comparison, shares, and watches)
+- Frontend: Vitest + React Testing Library (22 component tests)
 - E2E: Playwright (ingestion, history, compare, accessibility)
+- Migrations: `alembic upgrade head` is verified against a fresh SQLite database in CI-style checks
 
 ## 9. Phased Roadmap
 
@@ -130,3 +142,5 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 | 5 | RAG chunking/retrieval, document-grounded Q&A, citations | Complete |
 | 6 | Document comparison, history, document management, export | Complete |
 | 7 | Production hardening (error middleware, rate limiting, tests, docs, deployment) | Complete |
+| 8 | Accounts, JWT/OAuth, and per-user scoping | Complete |
+| 9 | Decision Brief, sharing, rights letters, Change Watch, content-based comparison | Complete |

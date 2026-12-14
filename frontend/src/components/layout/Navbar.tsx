@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 
 const navItems = [
   { label: "Analyze", href: "/" },
+  { label: "Watchlist", href: "/watchlist" },
   { label: "History", href: "/history" },
   { label: "Documents", href: "/documents" },
 ];

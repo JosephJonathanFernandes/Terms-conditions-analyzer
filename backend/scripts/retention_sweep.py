@@ -16,6 +16,7 @@ from pathlib import Path
 # Ensure the backend package is importable when run as a script.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import app.models  # noqa: E402,F401  (register all models before queries)
 from app.services.retention_service import run_retention_sweep  # noqa: E402
 from app.config import settings  # noqa: E402
 

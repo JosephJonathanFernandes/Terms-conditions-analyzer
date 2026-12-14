@@ -49,6 +49,12 @@ const AuthPage = React.lazy(
 const AuthCallbackPage = React.lazy(
   () => import("@/pages/AuthCallbackPage").then((mod) => ({ default: mod.AuthCallbackPage }))
 );
+const SharedReportPage = React.lazy(
+  () => import("@/pages/SharedReportPage").then((mod) => ({ default: mod.SharedReportPage }))
+);
+const WatchlistPage = React.lazy(
+  () => import("@/pages/WatchlistPage").then((mod) => ({ default: mod.WatchlistPage }))
+);
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -102,6 +108,7 @@ function AppWithProviders() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/login" element={<AuthPage />} />
                 <Route path="/auth/callback" element={<AuthCallbackPage />} />
+                <Route path="/share/:token" element={<SharedReportPage />} />
                 <Route path="/analysis/:documentId" element={<AnalysisPage />} />
                 <Route path="/results/:analysisId" element={<ResultsDashboard />} />
                 <Route path="/qa/:analysisId" element={<AskYourTermsPage />} />
@@ -119,6 +126,14 @@ function AppWithProviders() {
                   element={
                     <RequireAuth>
                       <DocumentsPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/watchlist"
+                  element={
+                    <RequireAuth>
+                      <WatchlistPage />
                     </RequireAuth>
                   }
                 />
