@@ -5,7 +5,6 @@ rate limiting. Falls back gracefully to in-memory if Redis is unavailable.
 """
 
 import time
-import time
 from threading import Lock
 from typing import Callable, Optional
 
@@ -152,24 +151,34 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
         return self._check_memory(key, limit)
 
     async def dispatch(self, request: Request, call_next) -> Response:
+        # CORS preflight requests must never consume quota: charging OPTIONS
+        # requests breaks cross-origin clients as soon as the window fills.
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         path = request.url.path
         key = self._client_key(request)
         limit = self._limit_for_path(path)
         allowed, remaining, reset_at = self._check(key, limit)
 
-        response = await call_next(request)
-
-        response.headers["X-RateLimit-Limit"] = str(limit)
-        response.headers["X-RateLimit-Remaining"] = str(max(remaining, 0))
-        response.headers["X-RateLimit-Reset"] = str(int(reset_at))
+        headers = {
+            "X-RateLimit-Limit": str(limit),
+            "X-RateLimit-Remaining": str(max(remaining, 0)),
+            "X-RateLimit-Reset": str(int(reset_at)),
+        }
 
         if not allowed:
-            return _json_response(
+            response = _json_response(
                 request_id=getattr(request.state, "request_id", ""),
                 status_code=HTTP_429_TOO_MANY_REQUESTS,
                 code="rate_limited",
                 message="Rate limit exceeded. Try again later.",
                 details={"retry_after_seconds": max(int(reset_at - time.time()), 1)},
             )
-        response.headers["Retry-After"] = str(max(int(reset_at - time.time()), 1))
+            response.headers.update(headers)
+            response.headers["Retry-After"] = str(max(int(reset_at - time.time()), 1))
+            return response
+
+        response = await call_next(request)
+        response.headers.update(headers)
         return response

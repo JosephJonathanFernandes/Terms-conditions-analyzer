@@ -96,11 +96,11 @@ export function LandingPage() {
     text: { icon: <Edit3 className="w-5 h-5" />, label: "Paste Text" },
   };
 
-  const MethodButton = ({ key, active }: { key: "url" | "file" | "text"; active: boolean }) => {
-    const m = methodLabels[key];
+  const MethodButton = ({ method: option, active }: { method: "url" | "file" | "text"; active: boolean }) => {
+    const m = methodLabels[option];
     return (
       <button
-        onClick={() => setMethod(key)}
+        onClick={() => setMethod(option)}
         className={cn(
           "w-full px-4 py-3 rounded-lg border text-sm font-medium transition-colors text-left",
           active
@@ -137,9 +137,9 @@ export function LandingPage() {
           </p>
 
           <div className="grid md:grid-cols-3 gap-3 mb-8">
-            <MethodButton key="url" active={method === "url"} />
-            <MethodButton key="file" active={method === "file"} />
-            <MethodButton key="text" active={method === "text"} />
+            <MethodButton method="url" active={method === "url"} />
+            <MethodButton method="file" active={method === "file"} />
+            <MethodButton method="text" active={method === "text"} />
           </div>
 
           {method === "url" && (

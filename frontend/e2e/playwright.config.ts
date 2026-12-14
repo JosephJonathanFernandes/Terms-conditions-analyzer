@@ -15,12 +15,14 @@ export default defineConfig({
   webServer: [
     {
       command: "cd ../backend && python -m uvicorn app.main:app --host 127.0.0.1 --port 8000",
+      cwd: "..",
       port: 8000,
       timeout: 120 * 1000,
       reuseExistingServer: !process.env.CI,
     },
     {
       command: "npm run dev",
+      cwd: "..",
       port: 5173,
       timeout: 120 * 1000,
       reuseExistingServer: !process.env.CI,

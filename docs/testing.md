@@ -16,7 +16,7 @@ cd backend
 python -m pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-The suite currently contains **108 tests**.
+The suite currently contains **109 tests**.
 
 | File | What it tests |
 |------|---------------|
@@ -27,7 +27,7 @@ The suite currently contains **108 tests**.
 | `test_extraction_txt.py` | TXT extraction |
 | `test_clause_detection.py` | All 21 clause categories |
 | `test_risk_engine.py` | Risk levels, escalation/de-escalation, distribution |
-| `test_rate_limiting.py` | Rate limiter window logic |
+| `test_rate_limiting.py` | Rate limiter window logic and CORS preflight bypass |
 | `test_error_middleware.py` | Error response shapes, request IDs |
 | `test_auth.py` | Registration, login, JWT, per-user scoping |
 | `test_brief.py` | Decision Brief, deadlines, rights detection, GDPR/CCPA letters, exports, document→analysis and clause endpoints |
@@ -107,13 +107,12 @@ npm run test:e2e:ui
 
 ## Continuous Integration
 
-A sample GitHub Actions workflow would:
+`.github/workflows/ci.yml` runs three jobs:
 
-1. Lint backend (`ruff check backend/`) and frontend (`npm run lint`)
-2. Run backend tests with coverage
-3. Run frontend unit tests
-4. Install Playwright browsers and run E2E tests against dev servers
-5. Build frontend (`npm run build`) to verify no compile errors
+1. **backend** — install Python dependencies and run `python -m pytest tests/ -q`
+2. **frontend** — `npm ci`, `npx tsc --noEmit`, `npm test`, and `npm run build`
+3. **e2e** — install backend/frontend dependencies plus Chromium, then
+   `npm run test:e2e -- --project=chromium` (Playwright starts both dev servers)
 
 ## Writing New Tests
 

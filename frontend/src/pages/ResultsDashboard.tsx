@@ -102,9 +102,10 @@ export function ResultsDashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">Analysis Report</h1>
-          <p className="text-gray-600 text-sm">
-            {formatDate(analysis.created_at)} • <Badge variant="secondary">{analysis.llm_mode} mode</Badge>
-          </p>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-gray-600">
+            <span>{formatDate(analysis.created_at)}</span>
+            <Badge variant="secondary">{analysis.llm_mode} mode</Badge>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link

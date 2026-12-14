@@ -5,7 +5,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 108 backend + 22 frontend](https://img.shields.io/badge/tests-130-green.svg)](./backend/tests/)
+[![Tests: 109 backend + 22 frontend](https://img.shields.io/badge/tests-131-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
@@ -175,7 +175,7 @@ The sweep records a `WatchEvent` for each check, stores the new analysis, and co
 
 ## 🧪 Testing
 
-### Backend (108 tests)
+### Backend (109 tests)
 
 ```powershell
 cd backend

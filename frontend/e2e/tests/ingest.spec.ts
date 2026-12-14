@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Ingestion", () => {
   test("can analyze pasted text and see results", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText("ClauseClear")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ClauseClear" })).toBeVisible();
 
     // Select paste text method
     await page.getByRole("button", { name: /Paste Text/ }).click();
@@ -18,11 +18,12 @@ test.describe("Ingestion", () => {
     // Submit
     await page.getByRole("button", { name: /Analyze Text/ }).click();
 
-    // Should redirect to results
+    // Should redirect to the decision brief
     await expect(page).toHaveURL(/\/results\/\d+/);
-
-    // Should see executive summary
-    await expect(page.getByText("Executive Summary")).toBeVisible();
+    await expect(page.getByText("Decision Brief").first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Your action plan" })
+    ).toBeVisible();
   });
 
   test("SSRF URL is blocked", async ({ page }) => {

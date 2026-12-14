@@ -126,7 +126,7 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 
 ## 8. Testing
 
-- Backend: pytest (108 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, comparison, shares, and watches)
+- Backend: pytest (109 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, comparison, shares, and watches)
 - Frontend: Vitest + React Testing Library (22 component tests)
 - E2E: Playwright (ingestion, history, compare, accessibility)
 - Migrations: `alembic upgrade head` is verified against a fresh SQLite database in CI-style checks

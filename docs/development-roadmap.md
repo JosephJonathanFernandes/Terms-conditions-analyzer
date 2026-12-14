@@ -67,7 +67,7 @@
 - Comparison engine rewritten to match clauses by category and text similarity, with risk deltas and impact summaries
 - Fixed ingestion → analysis → results routing, clause detail lookup, and authenticated exports
 - Alembic migration for `analysis_shares`, `watched_documents`, and `watch_events`
-- 108 backend pytest tests, 22 frontend Vitest tests
+- 109 backend pytest tests, 22 frontend Vitest tests
 
 ## Phase 10: Future Enhancements (Backlog)
 - Multi-worker Redis-backed rate limiting
