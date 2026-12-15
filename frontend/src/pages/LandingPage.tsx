@@ -90,29 +90,6 @@ export function LandingPage() {
     }
   };
 
-  const methodLabels: Record<string, { icon: React.ReactNode; label: string }> = {
-    url: { icon: <Globe className="w-5 h-5" />, label: "Website URL" },
-    file: { icon: <FileText className="w-5 h-5" />, label: "Upload Document" },
-    text: { icon: <Edit3 className="w-5 h-5" />, label: "Paste Text" },
-  };
-
-  const MethodButton = ({ method: option, active }: { method: "url" | "file" | "text"; active: boolean }) => {
-    const m = methodLabels[option];
-    return (
-      <button
-        onClick={() => setMethod(option)}
-        className={cn(
-          "w-full px-4 py-3 rounded-lg border text-sm font-medium transition-colors text-left",
-          active
-            ? "bg-blue-600 text-white border-blue-600"
-            : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50",
-        )}
-      >
-        <span className="flex items-center gap-2">{m.icon} {m.label}</span>
-      </button>
-    );
-  };
-
   return (
     <div className="space-y-8">
       {/* Hero */}
@@ -137,9 +114,9 @@ export function LandingPage() {
           </p>
 
           <div className="grid md:grid-cols-3 gap-3 mb-8">
-            <MethodButton method="url" active={method === "url"} />
-            <MethodButton method="file" active={method === "file"} />
-            <MethodButton method="text" active={method === "text"} />
+            <MethodButton option="url" active={method === "url"} onSelect={setMethod} />
+            <MethodButton option="file" active={method === "file"} onSelect={setMethod} />
+            <MethodButton option="text" active={method === "text"} onSelect={setMethod} />
           </div>
 
           {method === "url" && (
@@ -239,6 +216,37 @@ export function LandingPage() {
     </div>
   );
 }
+
+function MethodButton({
+  option,
+  active,
+  onSelect,
+}: {
+  option: "url" | "file" | "text";
+  active: boolean;
+  onSelect: (option: "url" | "file" | "text") => void;
+}) {
+  const m = METHOD_LABELS[option];
+  return (
+    <button
+      onClick={() => onSelect(option)}
+      className={cn(
+        "w-full px-4 py-3 rounded-lg border text-sm font-medium transition-colors text-left",
+        active
+          ? "bg-blue-600 text-white border-blue-600"
+          : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50",
+      )}
+    >
+      <span className="flex items-center gap-2">{m.icon} {m.label}</span>
+    </button>
+  );
+}
+
+const METHOD_LABELS: Record<string, { icon: React.ReactNode; label: string }> = {
+  url: { icon: <Globe className="w-5 h-5" />, label: "Website URL" },
+  file: { icon: <FileText className="w-5 h-5" />, label: "Upload Document" },
+  text: { icon: <Edit3 className="w-5 h-5" />, label: "Paste Text" },
+};
 
 function FeatureStep({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
   return (

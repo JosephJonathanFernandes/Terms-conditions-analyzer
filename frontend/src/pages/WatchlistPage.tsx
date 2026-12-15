@@ -72,6 +72,7 @@ export function WatchlistPage() {
     try {
       const result = await api.checkWatch(watch.id);
       setWatches((current) => current.map((item) => (item.id === watch.id ? result.watch : item)));
+      window.dispatchEvent(new Event("clauseclear:watch-events"));
       if (result.watch.last_status === "error") {
         toast.error(result.watch.last_error || "Check failed");
       } else if (result.changed) {
@@ -92,6 +93,7 @@ export function WatchlistPage() {
     try {
       const results = await api.checkAllWatches(true);
       await load();
+      window.dispatchEvent(new Event("clauseclear:watch-events"));
       const changed = results.filter((result) => result.changed).length;
       toast.success(
         results.length === 0
@@ -113,6 +115,7 @@ export function WatchlistPage() {
       const data = await api.watchEvents(watch.id);
       setEvents(data);
       await api.markWatchEventsSeen(watch.id);
+      window.dispatchEvent(new Event("clauseclear:watch-events"));
       setWatches((current) =>
         current.map((item) => (item.id === watch.id ? { ...item, unread_events: 0 } : item))
       );
@@ -137,6 +140,7 @@ export function WatchlistPage() {
     try {
       await api.deleteWatch(deleteTarget.id);
       setWatches((current) => current.filter((item) => item.id !== deleteTarget.id));
+      window.dispatchEvent(new Event("clauseclear:watch-events"));
       toast.success("Watch removed");
     } catch (err: any) {
       toast.error(err.message || "Could not remove the watch");

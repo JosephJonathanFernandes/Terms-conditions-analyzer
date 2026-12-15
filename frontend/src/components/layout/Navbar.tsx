@@ -1,11 +1,13 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { ShieldCheck, Menu, X, ChevronRight, LogOut, UserRound } from "lucide-react";
-import { useState, type PropsWithChildren } from "react";
+import { useEffect, useState, type PropsWithChildren } from "react";
 import { LanguageSelector } from "@/components/ui/LanguageSelector";
 import { useAuth } from "@/context/AuthContext";
+import { api } from "@/services/api";
 
 const navItems = [
   { label: "Analyze", href: "/" },
+  { label: "Compare", href: "/compare" },
   { label: "Watchlist", href: "/watchlist" },
   { label: "History", href: "/history" },
   { label: "Documents", href: "/documents" },
@@ -13,8 +15,33 @@ const navItems = [
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadWatches, setUnreadWatches] = useState(0);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const { count } = await api.unreadWatchCount();
+        if (!cancelled) setUnreadWatches(count);
+      } catch {
+        // Signed-out or transient failure: keep the last known count.
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    const onWatchEvents = () => void refresh();
+    window.addEventListener("clauseclear:watch-events", onWatchEvents);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("clauseclear:watch-events", onWatchEvents);
+    };
+  }, [user]);
+
+  const watchBadge = user ? unreadWatches : 0;
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
@@ -46,7 +73,10 @@ export function Navbar() {
                   )
                 }
               >
-                {item.label}
+                <NavLabel
+                  label={item.label}
+                  count={item.label === "Watchlist" ? watchBadge : 0}
+                />
               </NavLink>
             ))}
           </div>
@@ -124,7 +154,10 @@ export function Navbar() {
               }
             >
               <ChevronRight className="w-4 h-4 text-gray-400" />
-              {item.label}
+              <NavLabel
+                label={item.label}
+                count={item.label === "Watchlist" ? watchBadge : 0}
+              />
             </NavLink>
           ))}
         </div>
@@ -169,6 +202,19 @@ export function Layout({ children }: PropsWithChildren) {
         {children}
       </main>
     </div>
+  );
+}
+
+function NavLabel({ label, count }: { label: string; count: number }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {label}
+      {count > 0 && (
+        <span className="rounded-full bg-blue-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+          {count > 9 ? "9+" : count}
+        </span>
+      )}
+    </span>
   );
 }
 
