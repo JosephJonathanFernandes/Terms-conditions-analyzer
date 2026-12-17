@@ -49,6 +49,17 @@ class Settings(BaseSettings):
 
     export_max_chars: int = 500_000
 
+    # Optional SMTP delivery for watch-change digests. Leave SMTP_HOST empty to
+    # keep notifications in-app only.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "ClauseClear <no-reply@clauseclear.local>"
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+    smtp_timeout_seconds: int = 20
+
     # OCR settings for scanned/image-based PDFs
     ocr_enabled: bool = True
     tesseract_cmd: str | None = None  # path to tesseract executable, e.g. "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"

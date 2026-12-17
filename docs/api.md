@@ -99,6 +99,8 @@ Rate limits are applied per client IP. Response headers include:
 | `POST /api/chat` | 20 |
 | All other endpoints | 60 |
 
+Limits are tracked separately for each row, so unrelated traffic (for example loading `/api/history`) never consumes an ingest or analyze quota.
+
 ## Endpoints
 
 ### Auth
@@ -180,6 +182,12 @@ Returns the deterministic **Decision Brief** used by the results dashboard and e
   "deadlines": [],
   "money_terms": [],
   "rights": { "frameworks": ["gdpr", "ccpa"], "items": [] },
+  "contact": {
+    "company": "Example",
+    "website": "https://example.com/terms",
+    "emails": ["privacy@example.com"],
+    "address": "123 Main Street, Springfield, IL 62704"
+  },
   "questions_to_ask": [],
   "positives": [],
   "stats": { "total_clauses": 12, "high_or_critical": 3 }
@@ -191,6 +199,16 @@ Returns the deterministic **Decision Brief** used by the results dashboard and e
 Query params: `framework=gdpr|ccpa`, optional `name`, `email`, `company`, `download=true`.
 
 Returns a ready-to-send data-rights request whose subject and body reference the detected clauses and the correct statutory response window. With `download=true` the response is a `text/plain` attachment. The letter is a template, not legal advice.
+
+`GET /api/analysis/{id}/negotiation-letter`
+
+Query params: optional `name`, `email`, `company`, and `download=true`.
+
+Generates a deterministic request asking the company to change its riskiest clauses. The body cites the top concerns and maps each category to a concrete ask (for example, removing mandatory arbitration or adding an opt-out to data sharing). With `download=true` the response is a `text/plain` attachment.
+
+`GET /api/analysis/{id}/deadlines.ics`
+
+Downloads an RFC 5545 all-day calendar containing the detected deadlines. Dates are relative to the day the file is generated (for example, "30 days" becomes a date 30 days from today) and include one-day-before reminders. Returns `text/calendar` with an attachment filename.
 
 ### Document Management
 
@@ -274,6 +292,10 @@ Revokes a link. Revoked and expired links return `404` from the public endpoint.
 
 Public. Returns `{ share, analysis, brief }` and increments the view count. No account required.
 
+`GET /api/shared/{token}/badge.svg`
+
+Public. Returns a self-contained SVG grade badge for embedding in a README, article, or policy page. Loading the badge does not increment the share's view count. Revoked and expired links return `404`.
+
 ### Watchlist
 
 All watch endpoints require sign-in.
@@ -298,11 +320,15 @@ Creates a watch and immediately captures the first snapshot. Returns `400` for a
 
 `GET /api/watches/unread-count` — unread change/error event count.
 
+`GET /api/watches/notifications` — returns `{ enabled, email }` for watch-change email digests.
+
+`PATCH /api/watches/notifications` — body `{ "enabled": true }` opts the account in or out of email digests.
+
 `GET /api/watches/{id}/events?limit=50` — event history, including the stored clause diff.
 
 `POST /api/watches/{id}/events/seen` — mark events read.
 
-For unattended checks, see `backend/scripts/watch_sweep.py`.
+For unattended checks, see `backend/scripts/watch_sweep.py`. Pass `--email` to send one digest per opted-in account when SMTP is configured. Without SMTP, checks still record in-app events.
 
 ### History
 

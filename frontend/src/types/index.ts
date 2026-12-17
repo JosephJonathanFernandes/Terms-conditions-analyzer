@@ -168,6 +168,13 @@ export interface BriefRight {
   clause_category: string | null;
 }
 
+export interface BriefContact {
+  company: string | null;
+  website: string | null;
+  emails: string[];
+  address: string | null;
+}
+
 export interface DecisionBrief {
   analysis_id: number;
   document: {
@@ -198,6 +205,7 @@ export interface DecisionBrief {
     items: BriefRight[];
     notes: string;
   };
+  contact: BriefContact;
   questions_to_ask: string[];
   positives: string[];
   stats: {
@@ -241,6 +249,11 @@ export interface Watch {
   last_error: string | null;
   unread_events: number;
   created_at: string | null;
+}
+
+export interface WatchNotificationPreference {
+  enabled: boolean;
+  email: string;
 }
 
 export interface WatchEvent {

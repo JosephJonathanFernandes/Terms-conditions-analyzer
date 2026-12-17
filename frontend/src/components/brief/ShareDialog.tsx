@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, Link2, Trash2 } from "lucide-react";
+import { Code2, Copy, Link2, Trash2 } from "lucide-react";
 import type { ShareLink } from "@/types";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
@@ -70,6 +70,17 @@ export function ShareDialog({ analysisId, open, onOpenChange }: Props) {
     }
   };
 
+  const copyBadge = async (share: ShareLink) => {
+    const badgeUrl = api.shareBadgeUrl(share.token);
+    const markdown = `[![ClauseClear grade](${badgeUrl})](${share.url})`;
+    try {
+      await navigator.clipboard.writeText(markdown);
+      toast.success("Markdown badge copied");
+    } catch {
+      toast.error("Could not copy the badge embed");
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <h3 className="flex items-center gap-2 text-lg font-bold text-navy-900">
@@ -77,7 +88,8 @@ export function ShareDialog({ analysisId, open, onOpenChange }: Props) {
       </h3>
       <p className="mt-1 text-sm text-gray-600">
         Anyone with the link can read a read-only version of the brief. Links can be
-        revoked at any time and do not expose your account.
+        revoked at any time and do not expose your account. You can also embed the
+        grade badge in a README, article, or policy page.
       </p>
 
       <div className="mt-4 flex items-end gap-2">
@@ -139,6 +151,22 @@ export function ShareDialog({ analysisId, open, onOpenChange }: Props) {
                     ? "Revoked"
                     : `Expires ${share.expires_at ? new Date(share.expires_at).toLocaleDateString() : "never"} • ${share.view_count} view(s)`}
                 </p>
+                {!revoked && (
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-gray-100 bg-gray-50 p-2">
+                    <img
+                      src={api.shareBadgeUrl(share.token)}
+                      alt="ClauseClear grade badge"
+                      className="h-9 w-auto"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => copyBadge(share)}
+                      className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100 hover:text-blue-600"
+                    >
+                      <Code2 className="h-3.5 w-3.5" /> Copy badge embed
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })

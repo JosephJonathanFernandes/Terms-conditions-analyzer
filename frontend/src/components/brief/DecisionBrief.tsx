@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   AlertTriangle,
   CalendarClock,
+  CalendarPlus,
   CheckCircle2,
   Circle,
   Copy,
@@ -10,6 +11,8 @@ import {
   ExternalLink,
   FileText,
   HelpCircle,
+  Mail,
+  PenLine,
   Scale,
   ShieldCheck,
   Wallet,
@@ -50,7 +53,7 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
       return [];
     }
   });
-  const [letterOpen, setLetterOpen] = useState(false);
+  const [letterMode, setLetterMode] = useState<"rights" | "negotiation" | null>(null);
   const [letterFramework, setLetterFramework] = useState<"gdpr" | "ccpa">(
     brief.rights.frameworks.includes("ccpa") ? "ccpa" : "gdpr"
   );
@@ -58,6 +61,7 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
   const [letterEmail, setLetterEmail] = useState("");
   const [letterCompany, setLetterCompany] = useState("");
   const [downloading, setDownloading] = useState(false);
+  const [downloadingCalendar, setDownloadingCalendar] = useState(false);
 
   const gradeTone = useMemo(() => gradeColor(brief.grade), [brief.grade]);
   const done = new Set(completed);
@@ -103,28 +107,61 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
   };
 
   const downloadLetter = async () => {
+    if (!letterMode) return;
     setDownloading(true);
     try {
-      const res = await api.downloadRightsLetter(brief.analysis_id, letterFramework, {
+      const details = {
         name: letterName || undefined,
         email: letterEmail || undefined,
         company: letterCompany || undefined,
-      });
+      };
+      const res =
+        letterMode === "negotiation"
+          ? await api.downloadNegotiationLetter(brief.analysis_id, details)
+          : await api.downloadRightsLetter(brief.analysis_id, letterFramework, details);
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `clauseclear-${letterFramework}-request-${brief.analysis_id}.txt`;
+      anchor.download =
+        letterMode === "negotiation"
+          ? `clauseclear-negotiation-request-${brief.analysis_id}.txt`
+          : `clauseclear-${letterFramework}-request-${brief.analysis_id}.txt`;
       document.body.appendChild(anchor);
       anchor.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(anchor);
-      toast.success("Rights request downloaded — review before sending");
-      setLetterOpen(false);
+      toast.success(
+        letterMode === "negotiation"
+          ? "Change request downloaded — review before sending"
+          : "Rights request downloaded — review before sending"
+      );
+      setLetterMode(null);
     } catch (err: any) {
       toast.error(err.message || "Could not generate the letter");
     } finally {
       setDownloading(false);
+    }
+  };
+
+  const downloadCalendar = async () => {
+    setDownloadingCalendar(true);
+    try {
+      const res = await api.downloadDeadlines(brief.analysis_id);
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `clauseclear-deadlines-${brief.analysis_id}.ics`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(anchor);
+      toast.success("Calendar downloaded — import it into your calendar app");
+    } catch (err: any) {
+      toast.error(err.message || "Could not export the calendar");
+    } finally {
+      setDownloadingCalendar(false);
     }
   };
 
@@ -291,9 +328,22 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
         <div className="grid gap-6 md:grid-cols-2">
           {brief.deadlines.length > 0 && (
             <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-              <div className="mb-4 flex items-center gap-2">
-                <CalendarClock className="h-5 w-5 text-amber-600" />
-                <h3 className="text-lg font-bold text-navy-900">Dates and deadlines</h3>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CalendarClock className="h-5 w-5 text-amber-600" />
+                  <h3 className="text-lg font-bold text-navy-900">Dates and deadlines</h3>
+                </div>
+                {editable && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadCalendar}
+                    disabled={downloadingCalendar}
+                  >
+                    <CalendarPlus className="mr-1.5 h-4 w-4" />
+                    {downloadingCalendar ? "Exporting…" : "Add to calendar"}
+                  </Button>
+                )}
               </div>
               <div className="space-y-3">
                 {brief.deadlines.map((deadline, index) => (
@@ -376,16 +426,63 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
           </ul>
           {editable && (
             <div className="mt-4 flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => setLetterOpen(true)}>
+              <Button size="sm" onClick={() => setLetterMode("rights")}>
                 <FileText className="mr-1.5 h-4 w-4" /> Generate a rights request
               </Button>
-              <span className="self-center text-xs text-gray-500">
-                Pre-filled with the clauses found in this document.
+              <Button variant="outline" size="sm" onClick={() => setLetterMode("negotiation")}>
+                <PenLine className="mr-1.5 h-4 w-4" /> Ask the company to change these terms
+              </Button>
+              <span className="w-full text-xs text-gray-500">
+                Both letters are pre-filled with the clauses found in this document.
               </span>
             </div>
           )}
         </section>
       )}
+
+      {/* Contact */}
+      {editable &&
+        (brief.contact?.emails.length > 0 || brief.contact?.address || brief.contact?.company) && (
+          <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-2">
+              <Mail className="h-5 w-5 text-blue-600" />
+              <h3 className="text-lg font-bold text-navy-900">Who to contact</h3>
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {brief.contact.company && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Company</p>
+                  <p className="mt-1 text-sm text-gray-800">{brief.contact.company}</p>
+                </div>
+              )}
+              {brief.contact.emails.length > 0 && (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Email</p>
+                  <div className="mt-1 flex flex-wrap gap-2">
+                    {brief.contact.emails.map((email) => (
+                      <a
+                        key={email}
+                        href={`mailto:${email}`}
+                        className="text-sm text-blue-600 hover:underline"
+                      >
+                        {email}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {brief.contact.address && (
+                <div className="md:col-span-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">Postal address</p>
+                  <p className="mt-1 text-sm text-gray-800">{brief.contact.address}</p>
+                </div>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-gray-500">
+              Detected from the document text. Verify the details before sending a request.
+            </p>
+          </section>
+        )}
 
       {/* Positives */}
       {brief.positives.length > 0 && (
@@ -409,24 +506,31 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
         {brief.disclaimer}
       </div>
 
-      <Dialog open={letterOpen} onOpenChange={setLetterOpen}>
-        <h3 className="text-lg font-bold text-navy-900">Generate a data rights request</h3>
+      <Dialog open={letterMode !== null} onOpenChange={(open) => !open && setLetterMode(null)}>
+        <h3 className="text-lg font-bold text-navy-900">
+          {letterMode === "negotiation"
+            ? "Ask the company to change these terms"
+            : "Generate a data rights request"}
+        </h3>
         <p className="mt-1 text-sm text-gray-600">
-          Choose the law that applies to you. The letter cites the clauses found in this
-          document. Review it before sending.
+          {letterMode === "negotiation"
+            ? "This letter cites the clauses that matter most and asks for specific changes. Review it before sending."
+            : "Choose the law that applies to you. The letter cites the clauses found in this document. Review it before sending."}
         </p>
         <div className="mt-4 space-y-3">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Framework</label>
-            <select
-              className="input"
-              value={letterFramework}
-              onChange={(e) => setLetterFramework(e.target.value as "gdpr" | "ccpa")}
-            >
-              <option value="gdpr">GDPR (EU / UK)</option>
-              <option value="ccpa">CCPA / CPRA (California)</option>
-            </select>
-          </div>
+          {letterMode !== "negotiation" && (
+            <div>
+              <label className="mb-1 block text-sm font-medium text-gray-700">Framework</label>
+              <select
+                className="input"
+                value={letterFramework}
+                onChange={(e) => setLetterFramework(e.target.value as "gdpr" | "ccpa")}
+              >
+                <option value="gdpr">GDPR (EU / UK)</option>
+                <option value="ccpa">CCPA / CPRA (California)</option>
+              </select>
+            </div>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-sm font-medium text-gray-700">Your name (optional)</label>
@@ -443,7 +547,7 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setLetterOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setLetterMode(null)}>Cancel</Button>
           <Button onClick={downloadLetter} disabled={downloading}>
             <Download className="mr-1.5 h-4 w-4" />
             {downloading ? "Generating…" : "Download letter"}

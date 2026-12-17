@@ -7,6 +7,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_optional_user
+from app.config import settings
 from app.models.user import User
 from app.services import analysis_service
 
@@ -122,3 +123,58 @@ async def get_rights_letter(
             },
         )
     return letter
+
+
+@router.get("/analysis/{analysis_id}/negotiation-letter", tags=["analysis"])
+async def get_negotiation_letter(
+    analysis_id: int,
+    name: Optional[str] = Query(None, max_length=200),
+    email: Optional[str] = Query(None, max_length=320),
+    company: Optional[str] = Query(None, max_length=200),
+    download: bool = Query(False),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Generate a letter asking the company to change its riskiest clauses."""
+    try:
+        letter = analysis_service.get_negotiation_letter(
+            analysis_id,
+            owner_id=current_user.id if current_user else None,
+            name=name,
+            email=email,
+            company=company,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    if download:
+        return PlainTextResponse(
+            letter["body"],
+            media_type="text/plain",
+            headers={
+                "Content-Disposition": f'attachment; filename="{letter["filename"]}"'
+            },
+        )
+    return letter
+
+
+@router.get("/analysis/{analysis_id}/deadlines.ics", tags=["analysis"])
+async def get_deadlines_ics(
+    analysis_id: int,
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Download detected deadlines as a calendar file."""
+    try:
+        ics = analysis_service.get_deadlines_ics(
+            analysis_id,
+            owner_id=current_user.id if current_user else None,
+            analysis_url=f"{settings.frontend_url.rstrip('/')}/results/{analysis_id}",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return PlainTextResponse(
+        ics,
+        media_type="text/calendar; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="clauseclear-deadlines-{analysis_id}.ics"'
+        },
+    )

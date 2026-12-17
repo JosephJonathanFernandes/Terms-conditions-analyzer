@@ -82,6 +82,12 @@ const brief: Brief = {
     ],
     notes: "Eligibility depends on your location.",
   },
+  contact: {
+    company: "Example",
+    website: "https://example.com/terms",
+    emails: ["privacy@example.com"],
+    address: null,
+  },
   questions_to_ask: ["Can I opt out of arbitration?"],
   positives: ["A retention period is disclosed."],
   stats: {
@@ -112,6 +118,11 @@ describe("DecisionBrief", () => {
     expect(screen.getByText("$9.99")).toBeInTheDocument();
     expect(screen.getByText("Access a copy of your personal data")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /generate a rights request/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /ask the company to change these terms/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /add to calendar/i })).toBeInTheDocument();
+    expect(screen.getByText("privacy@example.com")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /view clause/i })).toBeInTheDocument();
   });
 
@@ -143,6 +154,11 @@ describe("DecisionBrief", () => {
     expect(
       screen.queryByRole("button", { name: /generate a rights request/i })
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /ask the company to change these terms/i })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /add to calendar/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("privacy@example.com")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /share this brief/i })).not.toBeInTheDocument();
     expect(screen.getByText("Informational explanations only. Not legal advice.")).toBeInTheDocument();
   });

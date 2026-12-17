@@ -33,6 +33,9 @@ def db_session():
         yield db
     finally:
         db.close()
+        # Dispose the pool before unlinking; on Windows an open SQLite handle
+        # keeps the file locked and leaves test artifacts behind.
+        test_engine.dispose()
         try:
             os.unlink(path)
         except OSError:

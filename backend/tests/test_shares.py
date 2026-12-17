@@ -79,6 +79,34 @@ def test_share_create_list_read_and_revoke(client, clean_db):
     assert client.get(f"/api/shared/{share['token']}").status_code == 404
 
 
+def test_share_badge_svg_does_not_count_as_a_view(client, clean_db):
+    headers = _register(client)
+    analysis = _analysis(client, headers)
+    share = client.post(
+        f"/api/analysis/{analysis['id']}/share",
+        json={"expires_in_days": 30},
+        headers=headers,
+    ).json()
+
+    badge = client.get(f"/api/shared/{share['token']}/badge.svg")
+    assert badge.status_code == 200, badge.text
+    assert badge.headers["content-type"].startswith("image/svg+xml")
+    assert "<svg" in badge.text
+    assert "CLAUSECLEAR" in badge.text
+    assert "Grade" in badge.text
+    assert "100" in badge.text
+
+    # Loading the badge is not a report view.
+    report = client.get(f"/api/shared/{share['token']}")
+    assert report.json()["share"]["view_count"] == 1
+
+    assert (
+        client.delete(f"/api/shares/{share['token']}", headers=headers).status_code
+        == 200
+    )
+    assert client.get(f"/api/shared/{share['token']}/badge.svg").status_code == 404
+
+
 def test_share_is_owner_scoped(client, clean_db):
     owner = _register(client)
     other = _register(client)

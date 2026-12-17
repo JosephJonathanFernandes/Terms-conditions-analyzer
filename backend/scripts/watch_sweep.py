@@ -8,6 +8,7 @@ Usage:
     python -m scripts.watch_sweep --force         # check every active watch
     python -m scripts.watch_sweep --owner-id 3    # limit to one account
     python -m scripts.watch_sweep --limit 100     # cap work per run
+    python -m scripts.watch_sweep --email         # send opted-in digests
     python -m scripts.watch_sweep --json          # machine-readable output
 """
 
@@ -23,6 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import app.models  # noqa: E402,F401  (register all models before queries)
+from app.services.email_service import send_watch_digests  # noqa: E402
 from app.services.watch_service import check_all_watches  # noqa: E402
 
 logging.basicConfig(
@@ -55,6 +57,11 @@ def main() -> int:
         help="Maximum number of watches to check in this run (default: 50).",
     )
     parser.add_argument(
+        "--email",
+        action="store_true",
+        help="Send digests to users who opted in to watch email alerts.",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Print the full result as JSON instead of a log summary.",
@@ -83,6 +90,13 @@ def main() -> int:
         if (item.get("event") or {}).get("change_type") == "error"
     )
 
+    emailed = 0
+    if args.email:
+        try:
+            emailed = send_watch_digests(results)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Watch email digests failed: %s", exc)
+
     if args.json:
         print(json.dumps(results, indent=2, default=str))
     else:
@@ -93,6 +107,8 @@ def main() -> int:
             first,
             errors,
         )
+        if args.email:
+            logger.info("Sent %d watch digest email(s).", emailed)
         for item in results:
             watch = item.get("watch") or {}
             event = item.get("event") or {}

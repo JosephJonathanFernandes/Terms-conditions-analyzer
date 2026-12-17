@@ -3,12 +3,13 @@
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_current_user
 from app.config import settings
 from app.models.user import User
-from app.services import share_service
+from app.services import badge_service, share_service
 
 router = APIRouter()
 
@@ -83,3 +84,22 @@ async def get_shared_report(token: str):
     if not report:
         raise HTTPException(status_code=404, detail="This shared report is unavailable or has expired")
     return report
+
+
+@router.get("/shared/{token}/badge.svg", tags=["sharing"])
+async def get_shared_badge(token: str):
+    """Embeddable SVG grade badge. Does not count as a report view."""
+    badge = share_service.get_shared_badge(token)
+    if not badge:
+        raise HTTPException(status_code=404, detail="This shared report is unavailable or has expired")
+    brief = badge["brief"]
+    svg = badge_service.render_grade_badge(
+        brief.get("grade", "?"),
+        brief.get("score", 0),
+        brief.get("verdict"),
+    )
+    return Response(
+        content=svg,
+        media_type="image/svg+xml; charset=utf-8",
+        headers={"Cache-Control": "no-store"},
+    )

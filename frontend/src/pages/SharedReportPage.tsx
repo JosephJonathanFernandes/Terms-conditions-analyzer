@@ -62,12 +62,19 @@ export function SharedReportPage() {
             Shared {formatDate(report.share.created_at)} • {report.share.view_count} view(s)
           </p>
         </div>
-        <Link
-          to="/"
-          className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
-        >
-          Analyze your own terms <ArrowRight className="ml-1.5 h-4 w-4" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <img
+            src={api.shareBadgeUrl(report.share.token)}
+            alt="ClauseClear grade badge"
+            className="h-12 w-auto"
+          />
+          <Link
+            to="/"
+            className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            Analyze your own terms <ArrowRight className="ml-1.5 h-4 w-4" />
+          </Link>
+        </div>
       </div>
 
       <DecisionBrief brief={report.brief} editable={false} />

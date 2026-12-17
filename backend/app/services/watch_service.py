@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 from app.database.base import SessionLocal
+from app.models.user import User
 from app.models.watch import WatchedDocument, WatchEvent
 from app.security.ssrf import validate_url
 from app.services import analysis_service, extraction_service, ingestion_service
@@ -158,6 +159,33 @@ def unread_count(owner_id: int) -> int:
             )
             .count()
         )
+
+
+def get_notification_preference(owner_id: int) -> dict:
+    """Return the signed-in user's watch email preference."""
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.id == owner_id).first()
+        if not user:
+            raise ValueError("User not found")
+        return {
+            "enabled": bool(user.watch_email_notifications),
+            "email": user.email,
+        }
+
+
+def set_notification_preference(owner_id: int, enabled: bool) -> dict:
+    """Turn watch email digests on or off for one account."""
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.id == owner_id).first()
+        if not user:
+            raise ValueError("User not found")
+        user.watch_email_notifications = bool(enabled)
+        db.commit()
+        db.refresh(user)
+        return {
+            "enabled": bool(user.watch_email_notifications),
+            "email": user.email,
+        }
 
 
 def check_watch(watch_id: int, owner_id: int) -> dict:

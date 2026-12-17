@@ -16,7 +16,7 @@ cd backend
 python -m pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-The suite currently contains **109 tests**.
+The suite currently contains **116 tests**.
 
 | File | What it tests |
 |------|---------------|
@@ -27,13 +27,15 @@ The suite currently contains **109 tests**.
 | `test_extraction_txt.py` | TXT extraction |
 | `test_clause_detection.py` | All 21 clause categories |
 | `test_risk_engine.py` | Risk levels, escalation/de-escalation, distribution |
-| `test_rate_limiting.py` | Rate limiter window logic and CORS preflight bypass |
+| `test_rate_limiting.py` | Rate limiter window logic, per-category bucket isolation and CORS preflight bypass |
 | `test_error_middleware.py` | Error response shapes, request IDs |
 | `test_auth.py` | Registration, login, JWT, per-user scoping |
-| `test_brief.py` | Decision Brief, deadlines, rights detection, GDPR/CCPA letters, exports, document→analysis and clause endpoints |
+| `test_brief.py` | Decision Brief, deadlines, contact extraction, rights detection, GDPR/CCPA and negotiation letters, calendar export, report exports, document→analysis and clause endpoints |
 | `test_comparison_service.py` | Content-based clause matching, added/removed/rewritten detection, risk deltas, API comparison |
-| `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership |
+| `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership, SVG grade badge |
 | `test_watches.py` | Snapshot creation, unchanged/changed checks, event history, unread counts, ownership |
+| `test_watch_email.py` | Watch notification preference API, digest content, opted-in recipient filtering |
+| `test_extension_manifest.py` | Manifest V3 references, extension files, deep-link autostart flag |
 
 ### Coverage target
 
@@ -87,7 +89,7 @@ npm run test:e2e
 
 | File | What it tests |
 |------|---------------|
-| `e2e/tests/ingest.spec.ts` | Text ingestion → results, SSRF blocking |
+| `e2e/tests/ingest.spec.ts` | Text ingestion → results, deep-link URL prefill, SSRF blocking |
 | `e2e/tests/history.spec.ts` | History page |
 | `e2e/tests/compare.spec.ts` | Compare page |
 | `e2e/tests/a11y.spec.ts` | Accessibility basics |

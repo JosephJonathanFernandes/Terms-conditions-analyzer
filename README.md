@@ -5,14 +5,14 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 109 backend + 22 frontend](https://img.shields.io/badge/tests-131-green.svg)](./backend/tests/)
+[![Tests: 116 backend + 22 frontend](https://img.shields.io/badge/tests-138-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
 
 **ClauseClear** helps ordinary people understand what they are agreeing to — and what to do about it. It extracts Terms & Conditions from a URL, PDF, DOCX, or pasted text; detects 21 legal clause categories; assigns explainable risk levels (LOW/MEDIUM/HIGH/CRITICAL); and turns the result into a **Decision Brief**: a transparent grade, the clauses that matter most, a checked-off action plan, deadlines, money terms, and the data rights you can exercise.
 
-It also compares two policy versions clause-by-clause, generates GDPR/CCPA data-rights request letters, shares read-only briefs with a revocable link, and watches a terms page for future changes.
+It also compares two policy versions clause-by-clause, generates GDPR/CCPA rights requests and negotiation letters, exports deadlines to your calendar, shares read-only briefs with a revocable link and embeddable grade badge, and watches a terms page for future changes — with optional email digests and a one-click browser extension.
 
 > ⚠️ **Not legal advice.** ClauseClear provides informational explanations only. Consult a qualified attorney for legal interpretation.
 
@@ -34,8 +34,13 @@ It also compares two policy versions clause-by-clause, generates GDPR/CCPA data-
 | **🧭 Decision Brief** | A one-page, deterministic verdict with a transparent score/grade, ranked concerns, a persistent action checklist, deadlines, money terms, questions to ask, and what looks reasonable |
 | **🔄 Document Comparison** | Match clauses by category and text similarity (not database IDs) — see added, removed, and rewritten clauses with risk deltas |
 | **🕵️ Change Watch** | Save a terms URL, re-check it on demand or on a schedule, and get the exact clause-level diff with a clear impact summary |
+| **📬 Watch Email Digests** | Opt in to one digest per check, delivered by the scheduled sweep when SMTP is configured (off by default; no paid service required) |
+| **🧩 Browser Extension** | Chrome/Edge Manifest V3 extension: analyze the current page in one click, scan for legal links, and use a right-click menu |
 | **🔗 Share Links** | Create expiring, revocable, read-only brief links. Recipients need no account |
+| **🏅 Embeddable Grade Badge** | Copy a Markdown embed for a self-contained SVG grade badge on any shared report |
 | **✉️ Data Rights Letters** | Generate ready-to-send GDPR or CCPA/CPRA access, correction, deletion, and opt-out requests pre-filled with the clauses found |
+| **🤝 Negotiation Letters** | Ask the company to change its riskiest clauses, with concrete category-specific asks and quoted evidence |
+| **🗓️ Calendar Export** | Download detected deadlines as an `.ics` file with automatic reminders |
 | **📥 Export** | Download the Decision Brief and evidence table as PDF, JSON, or TXT |
 | **🗂️ History** | View, reopen, delete, and export previous analyses |
 | **🔐 Accounts & OAuth** | Email/password accounts with JWT sessions, plus optional Google/GitHub sign-in; history, documents, shares, and watches are scoped per user |
@@ -93,6 +98,16 @@ npm run dev
 ```
 
 Open **http://localhost:5173** in your browser. The backend health check is at **http://127.0.0.1:8000/health**.
+
+### Browser Extension
+
+The unpacked Manifest V3 extension in [`extension/`](./extension/README.md) adds one-click analysis and legal-link detection to Chrome and Edge:
+
+1. Open `chrome://extensions` (or `edge://extensions`) and enable **Developer mode**.
+2. Choose **Load unpacked** and select the `extension/` folder.
+3. Pin ClauseClear, open any site, and click the icon.
+
+It opens `{frontend}/?url=...&autostart=1`, so the extension uses the same extract → analyze → Decision Brief flow as the website. The app URL is configurable in the popup settings.
 
 ---
 
@@ -166,16 +181,19 @@ The in-app **Check now** button re-fetches one page immediately. For unattended 
 cd backend
 python -m scripts.watch_sweep            # check watches whose interval has elapsed
 python -m scripts.watch_sweep --force    # check every active watch
+python -m scripts.watch_sweep --email    # also send opted-in email digests
 python -m scripts.watch_sweep --json     # machine-readable output
 ```
 
-The sweep records a `WatchEvent` for each check, stores the new analysis, and computes a clause-level diff against the previous snapshot. No email infrastructure is required; results appear in the Watchlist page.
+The sweep records a `WatchEvent` for each check, stores the new analysis, and computes a clause-level diff against the previous snapshot. Results appear in the Watchlist page by default.
+
+Email digests are opt-in per account (toggle on the Watchlist page) and require SMTP settings in `backend/.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_USE_TLS` / `SMTP_USE_SSL`). Without SMTP, the `--email` flag is simply skipped; no paid service is required.
 
 ---
 
 ## 🧪 Testing
 
-### Backend (109 tests)
+### Backend (116 tests)
 
 ```powershell
 cd backend
@@ -207,6 +225,7 @@ npm run test:e2e
 | [Deployment](./docs/deployment.md) | Production deployment guide |
 | [Testing](./docs/testing.md) | How to run all test suites |
 | [User Guide](./docs/user-guide.md) | End-user how-to |
+| [Browser Extension](./extension/README.md) | Install, permissions, and deep-link behavior |
 | [Threat Model](./docs/threat-model.md) | Security threat analysis |
 | [Roadmap](./docs/development-roadmap.md) | Release phases and backlog |
 

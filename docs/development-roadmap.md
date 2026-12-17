@@ -69,10 +69,20 @@
 - Alembic migration for `analysis_shares`, `watched_documents`, and `watch_events`
 - 109 backend pytest tests, 22 frontend Vitest tests
 
-## Phase 10: Future Enhancements (Backlog)
+## Phase 10: Adoption, Follow-through, and Action — Complete
+- Manifest V3 browser extension (Chrome/Edge): one-click analysis of the current page, legal-link detection, context menu, configurable app URL
+- Landing page deep links (`/?url=...&autostart=1`) so the extension reuses the normal extract → analyze → brief flow
+- Embeddable SVG grade badge for shared reports; badge loads do not count as report views; one-click Markdown embed in the share dialog
+- Calendar export (`deadlines.ics`) for detected deadlines, with one-day and one-week reminders
+- Opt-in watch email digests: per-account preference, SMTP settings, digest builder, `watch_sweep --email`
+- Negotiation letters that ask the company to change its riskiest clauses, plus contact extraction (privacy emails, postal address, company name)
+- Alembic migration for the `watch_email_notifications` preference
+- 116 backend pytest tests, 22 frontend Vitest tests, 6 Chromium E2E tests
+
+## Phase 11: Future Enhancements (Backlog)
 - Multi-worker Redis-backed rate limiting
-- Multi-language support
-- Email or push delivery for watch changes (currently in-app + CLI sweep)
-- Prometheus metrics endpoint
-- Code-splitting for large frontend bundle
+- Multi-language support and additional rights frameworks (LGPD, PIPEDA letters)
+- Push notifications or a hosted digest scheduler for watch changes
+- Browser extension packaging for Chrome Web Store and Edge Add-ons
 - OCR language packs (non-English scanned PDFs)
+- Saved report preferences and team/advisor workspaces

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Eye,
   Loader2,
+  Mail,
   Plus,
   RefreshCw,
   Trash2,
@@ -15,7 +16,7 @@ import { categoryLabel, formatDate, riskColor } from "@/utils/format";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
-import type { Watch, WatchEvent } from "@/types";
+import type { Watch, WatchEvent, WatchNotificationPreference } from "@/types";
 
 export function WatchlistPage() {
   const [watches, setWatches] = useState<Watch[]>([]);
@@ -30,9 +31,12 @@ export function WatchlistPage() {
   const [events, setEvents] = useState<WatchEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Watch | null>(null);
+  const [notifications, setNotifications] = useState<WatchNotificationPreference | null>(null);
+  const [savingNotifications, setSavingNotifications] = useState(false);
 
   useEffect(() => {
     void load();
+    void loadNotifications();
   }, []);
 
   const load = async () => {
@@ -43,6 +47,32 @@ export function WatchlistPage() {
       toast.error(err.message || "Could not load your watchlist");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadNotifications = async () => {
+    try {
+      setNotifications(await api.watchNotifications());
+    } catch {
+      // Email preferences are optional; the watchlist still works without them.
+    }
+  };
+
+  const toggleNotifications = async () => {
+    if (!notifications) return;
+    setSavingNotifications(true);
+    try {
+      const updated = await api.setWatchNotifications(!notifications.enabled);
+      setNotifications(updated);
+      toast.success(
+        updated.enabled
+          ? "Email alerts enabled for watch changes"
+          : "Email alerts turned off"
+      );
+    } catch (err: any) {
+      toast.error(err.message || "Could not update email preferences");
+    } finally {
+      setSavingNotifications(false);
     }
   };
 
@@ -164,6 +194,40 @@ export function WatchlistPage() {
           {checkingAll ? "Checking…" : "Check due now"}
         </Button>
       </div>
+
+      {notifications && (
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <Mail className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+            <div>
+              <p className="text-sm font-semibold text-navy-900">
+                Email me when watched terms change
+              </p>
+              <p className="mt-0.5 text-xs text-gray-500">
+                One digest per check, sent to {notifications.email} by the scheduled sweep
+                when the server has SMTP configured.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={notifications.enabled}
+            aria-label="Email me when watched terms change"
+            onClick={toggleNotifications}
+            disabled={savingNotifications}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-60 ${
+              notifications.enabled ? "bg-blue-600" : "bg-gray-300"
+            }`}
+          >
+            <span
+              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                notifications.enabled ? "translate-x-6" : "translate-x-1"
+              }`}
+            />
+          </button>
+        </div>
+      )}
 
       <form onSubmit={create} className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
         <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-gray-600">

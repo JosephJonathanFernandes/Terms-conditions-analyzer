@@ -101,6 +101,50 @@ def test_rights_letter_gdpr_and_ccpa(client, clean_db):
     assert bad.status_code == 422
 
 
+def test_brief_contact_negotiation_letter_and_calendar(client, clean_db):
+    headers = _register(client)
+    text = BRIEF_TEXT + (
+        "\nFor privacy requests, email privacy@example.com or legal@example.com."
+        "\nRegistered address: 123 Main Street, Springfield, IL 62704."
+    )
+    _, analysis = _analyze(client, headers=headers, text=text)
+
+    brief = client.get(f"/api/analysis/{analysis['id']}/brief", headers=headers).json()
+    assert brief["contact"]["emails"][0] == "privacy@example.com"
+    assert "123 Main Street" in brief["contact"]["address"]
+
+    letter = client.get(
+        f"/api/analysis/{analysis['id']}/negotiation-letter?name=Ada&email=ada@example.com",
+        headers=headers,
+    )
+    assert letter.status_code == 200, letter.text
+    payload = letter.json()
+    assert payload["framework"] == "negotiation"
+    assert "Requested changes" in payload["subject"]
+    assert "mandatory arbitration" in payload["body"].lower()
+    assert "Ada" in payload["body"]
+    assert "privacy@example.com" in payload["body"]
+
+    download = client.get(
+        f"/api/analysis/{analysis['id']}/negotiation-letter?download=true",
+        headers=headers,
+    )
+    assert download.status_code == 200
+    assert "attachment" in download.headers["content-disposition"]
+
+    calendar = client.get(
+        f"/api/analysis/{analysis['id']}/deadlines.ics", headers=headers
+    )
+    assert calendar.status_code == 200, calendar.text
+    assert calendar.headers["content-type"].startswith("text/calendar")
+    assert "attachment" in calendar.headers["content-disposition"]
+    assert "BEGIN:VCALENDAR" in calendar.text
+    assert "BEGIN:VEVENT" in calendar.text
+    assert "DTSTART;VALUE=DATE:" in calendar.text
+    assert "Arbitration opt-out window" in calendar.text
+    assert "END:VCALENDAR" in calendar.text
+
+
 def test_report_exports_include_brief(client, clean_db):
     headers = _register(client)
     _, analysis = _analyze(client, headers=headers)

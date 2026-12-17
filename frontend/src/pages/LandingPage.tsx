@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Globe,
   Edit3,
@@ -13,8 +13,12 @@ import { Button } from "@/components/ui/button";
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const deepLinkUrl = searchParams.get("url") || "";
+  const shouldAutostart = searchParams.get("autostart") === "1";
+  const autostarted = useRef(false);
   const [method, setMethod] = useState<"url" | "file" | "text">("url");
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(deepLinkUrl);
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [ocrLanguage, setOcrLanguage] = useState("eng");
@@ -32,12 +36,11 @@ export function LandingPage() {
     }
   };
 
-  const handleUrlSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!url.trim()) return;
+  const analyzeUrl = async (rawUrl: string) => {
+    if (!rawUrl.trim()) return;
     setSubmitting(true);
     try {
-      const res = await api.ingestUrl(url);
+      const res = await api.ingestUrl(rawUrl.trim());
       if (res.document_id) {
         toast.success("URL extracted — analyzing clauses…");
         await openAnalysis(res.document_id);
@@ -50,6 +53,20 @@ export function LandingPage() {
       setSubmitting(false);
     }
   };
+
+  const handleUrlSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await analyzeUrl(url);
+  };
+
+  useEffect(() => {
+    if (!deepLinkUrl || !shouldAutostart || autostarted.current) return;
+    autostarted.current = true;
+    setMethod("url");
+    void analyzeUrl(deepLinkUrl);
+    // The deep link is consumed once; later user edits are not auto-run.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleFileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

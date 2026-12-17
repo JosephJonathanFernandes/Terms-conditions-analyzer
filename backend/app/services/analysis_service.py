@@ -16,7 +16,12 @@ from app.services.simplification_service import simplify
 from app.services.rag_service import answer_question as rag_answer
 from app.services.comparison_service import compare as svc_compare
 from app.services.report_service import build_report
-from app.services.brief_service import build_brief, build_rights_letter
+from app.services.brief_service import (
+    build_brief,
+    build_deadlines_ics,
+    build_negotiation_letter,
+    build_rights_letter,
+)
 from app.services.metrics_service import record_analysis, record_clause
 
 
@@ -373,6 +378,33 @@ def get_rights_letter(
         email=email,
         company=company,
     )
+
+
+def get_negotiation_letter(
+    analysis_id: int,
+    owner_id: Optional[int] = None,
+    name: Optional[str] = None,
+    email: Optional[str] = None,
+    company: Optional[str] = None,
+) -> dict:
+    """Generate a consumer request asking the company to change risky clauses."""
+    brief = get_brief(analysis_id, owner_id=owner_id)
+    return build_negotiation_letter(
+        brief,
+        name=name,
+        email=email,
+        company=company,
+    )
+
+
+def get_deadlines_ics(
+    analysis_id: int,
+    owner_id: Optional[int] = None,
+    analysis_url: Optional[str] = None,
+) -> str:
+    """Generate an all-day calendar of deadlines detected in the analysis."""
+    brief = get_brief(analysis_id, owner_id=owner_id)
+    return build_deadlines_ics(brief, analysis_url=analysis_url)
 
 
 def _document_payload(document: Optional[Document]) -> dict:

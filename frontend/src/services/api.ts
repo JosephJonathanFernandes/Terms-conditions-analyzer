@@ -12,6 +12,7 @@ import type {
   SharedReport,
   Watch,
   WatchEvent,
+  WatchNotificationPreference,
 } from "@/types";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000/api";
@@ -221,6 +222,41 @@ export const api = {
     return res;
   },
 
+  negotiationLetter: (analysisId: number, details?: { name?: string; email?: string; company?: string }) => {
+    const qs = new URLSearchParams();
+    if (details?.name) qs.set("name", details.name);
+    if (details?.email) qs.set("email", details.email);
+    if (details?.company) qs.set("company", details.company);
+    return request<{ framework: string; subject: string; body: string; filename: string; disclaimer: string }>(
+      `/analysis/${analysisId}/negotiation-letter?${qs.toString()}`
+    );
+  },
+
+  downloadNegotiationLetter: async (
+    analysisId: number,
+    details?: { name?: string; email?: string; company?: string }
+  ) => {
+    const token = getAuthToken();
+    const qs = new URLSearchParams({ download: "true" });
+    if (details?.name) qs.set("name", details.name);
+    if (details?.email) qs.set("email", details.email);
+    if (details?.company) qs.set("company", details.company);
+    const res = await fetch(`${API_BASE}/analysis/${analysisId}/negotiation-letter?${qs.toString()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) throw new Error(`Letter export failed (${res.status})`);
+    return res;
+  },
+
+  downloadDeadlines: async (analysisId: number) => {
+    const token = getAuthToken();
+    const res = await fetch(`${API_BASE}/analysis/${analysisId}/deadlines.ics`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) throw new Error(`Calendar export failed (${res.status})`);
+    return res;
+  },
+
   // Share links
   createShare: (analysisId: number, expiresInDays = 30) =>
     request<ShareLink>(`/analysis/${analysisId}/share`, {
@@ -236,6 +272,8 @@ export const api = {
 
   getSharedReport: (token: string) =>
     request<SharedReport>(`/shared/${token}`),
+
+  shareBadgeUrl: (token: string) => `${API_BASE}/shared/${token}/badge.svg`,
 
   // Watchlist
   createWatch: (url: string, label?: string, checkIntervalDays = 7) =>
@@ -275,6 +313,15 @@ export const api = {
     request<{ ok: boolean; marked: number }>(`/watches/${watchId}/events/seen`, { method: "POST" }),
 
   unreadWatchCount: () => request<{ count: number }>("/watches/unread-count"),
+
+  watchNotifications: () =>
+    request<WatchNotificationPreference>("/watches/notifications"),
+
+  setWatchNotifications: (enabled: boolean) =>
+    request<WatchNotificationPreference>("/watches/notifications", {
+      method: "PATCH",
+      body: JSON.stringify({ enabled }),
+    }),
 
   chat: (analysisId: number, question: string) =>
     request<ChatResponse>("/chat", {

@@ -26,6 +26,14 @@ test.describe("Ingestion", () => {
     ).toBeVisible();
   });
 
+  test("deep link prefills the URL field", async ({ page }) => {
+    await page.goto("/?url=https%3A%2F%2Fexample.com%2Fterms");
+    await expect(page.getByPlaceholder(/example\.com/)).toHaveValue(
+      "https://example.com/terms"
+    );
+    await expect(page.getByRole("button", { name: /Analyze Website/ })).toBeEnabled();
+  });
+
   test("SSRF URL is blocked", async ({ page }) => {
     await page.goto("/");
 

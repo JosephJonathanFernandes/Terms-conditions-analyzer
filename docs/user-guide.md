@@ -53,7 +53,7 @@ The brief is designed to answer three questions: *Is this okay? What should I wo
 1. **Grade and verdict** — a 0–100 score and letter grade derived from the clauses that were actually found. The grade is a reading aid, not a legal opinion.
 2. **What matters most** — up to five concerns, each with a quoted clause, a plain-English explanation, and a recommended action.
 3. **Your action plan** — concrete steps such as checking an arbitration opt-out window, saving the deletion instructions, or setting a renewal reminder. Check items off as you handle them; progress is saved on your device.
-4. **Dates and deadlines** — opt-out, renewal, cancellation, refund, retention, trial, and notice periods extracted from the text.
+4. **Dates and deadlines** — opt-out, renewal, cancellation, refund, retention, trial, and notice periods extracted from the text. Use **Add to calendar** to download them as an `.ics` file with reminders.
 5. **Money terms** — prices, fees, penalties, and percentages found near billing language.
 6. **Your data rights** — the rights described in the document and the privacy frameworks it appears to reference.
 7. **Questions worth asking** — copy them into an email if you need clarification from the company.
@@ -68,6 +68,16 @@ If the document references GDPR or CCPA/CPRA, the brief offers **Generate a righ
 
 The letter cites the clauses ClauseClear found, requests access, correction, deletion, portability, and opt-out where applicable, and states the statutory response window. It is a template — review it before sending.
 
+## Ask the Company to Change Its Terms
+
+The brief also offers **Ask the company to change these terms**. This is a negotiation letter rather than a statutory request:
+
+- It quotes the clauses that matter most and maps each one to a concrete ask (for example, remove mandatory arbitration or add an opt-out to data sharing).
+- Add your name, email, and company name if you want them filled in.
+- Review it before sending. It is a starting point for a conversation, not legal advice.
+
+When the brief detects contact details — privacy emails, a postal address, or the company name from the source URL — they appear under **Who to contact** so you can send the letter.
+
 ## Share a Brief
 
 Signed-in users can create a **read-only share link**:
@@ -76,6 +86,7 @@ Signed-in users can create a **read-only share link**:
 - Anyone with the link can read the brief and evidence; they do not need an account.
 - The link never exposes your account details.
 - Revoke it at any time from the same dialog. Revoked and expired links stop working immediately.
+- Each live link shows a preview of its **grade badge**. Click **Copy badge embed** to copy Markdown that displays the badge and links to the shared report. Badge loads do not count as report views.
 
 ## Watch a Terms Page
 
@@ -85,6 +96,18 @@ The **Watchlist** page tracks a terms or privacy URL over time:
 2. ClauseClear captures a baseline snapshot immediately.
 3. Click **Check now** whenever you want, or run the scheduled sweep on your server.
 4. When something changes, open **Changes** to see added, removed, and rewritten clauses with risk deltas and a link to the full side-by-side comparison.
+
+To get updates by email, turn on **Email me when watched terms change**. ClauseClear sends one digest per check to your account email when the server has SMTP configured and the scheduled sweep runs with `--email`. In-app notifications always work even without email.
+
+## Browser Extension
+
+The optional Chrome/Edge extension lets you analyze a page without copying its URL:
+
+- Click the toolbar icon and choose **Analyze this page**, or pick one of the detected terms/privacy links.
+- Right-click a page or link and choose **Analyze this page with ClauseClear**.
+- Set your ClauseClear app URL under **Settings** if you do not use `http://127.0.0.1:5173`.
+
+See [`extension/README.md`](../extension/README.md) for installation and permissions.
 
 ## Understanding Risk Levels
 

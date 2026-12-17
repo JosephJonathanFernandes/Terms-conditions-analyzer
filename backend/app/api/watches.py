@@ -24,6 +24,10 @@ class UpdateWatchRequest(BaseModel):
     is_active: Optional[bool] = None
 
 
+class NotificationPreferenceRequest(BaseModel):
+    enabled: bool
+
+
 @router.post("/watches", tags=["watches"])
 async def create_watch(
     payload: CreateWatchRequest,
@@ -50,6 +54,23 @@ async def list_watches(current_user: User = Depends(get_current_user)):
 @router.get("/watches/unread-count", tags=["watches"])
 async def unread_count(current_user: User = Depends(get_current_user)):
     return {"count": watch_service.unread_count(current_user.id)}
+
+
+@router.get("/watches/notifications", tags=["watches"])
+async def get_notifications(current_user: User = Depends(get_current_user)):
+    """Return whether email digests are enabled for this account."""
+    return watch_service.get_notification_preference(current_user.id)
+
+
+@router.patch("/watches/notifications", tags=["watches"])
+async def set_notifications(
+    payload: NotificationPreferenceRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """Opt in or out of emailed watch-change digests."""
+    return watch_service.set_notification_preference(
+        current_user.id, payload.enabled
+    )
 
 
 @router.post("/watches/check-all", tags=["watches"])

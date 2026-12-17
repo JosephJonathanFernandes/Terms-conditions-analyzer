@@ -12,7 +12,7 @@ share.
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
 CATEGORY_META: Dict[str, Dict[str, str]] = {
@@ -195,6 +195,33 @@ DISCLAIMER = (
     "advice. Consult a qualified attorney for legal interpretation of these terms."
 )
 
+# Plain-language changes a consumer can reasonably ask a company to make.
+# Each ask is tied to a deterministic clause category, so the letter is
+# reproducible and cites the exact language that triggered it.
+NEGOTIATION_ASKS = {
+    "arbitration": "Remove mandatory arbitration, or add a clear opt-out that preserves my right to go to court.",
+    "dispute_resolution": "Remove any class-action or jury-trial waiver and state a simple dispute process.",
+    "jurisdiction": "Apply the mandatory consumer protections of my home country and let me bring claims locally.",
+    "liability_limitations": "Do not disclaim liability for fraud, wilful misconduct, gross negligence, or rights I cannot waive by law.",
+    "indemnification": "Limit any indemnity to losses caused by my own breach and exclude the company's own negligence.",
+    "unilateral_modification_of_terms": "Give at least 30 days' notice of material changes and let me terminate without penalty.",
+    "termination_without_notice": "Provide notice and a reasonable opportunity to export my data before termination.",
+    "account_suspension": "State clear grounds and a review or appeal process before suspending my account.",
+    "content_ownership": "Confirm that I retain ownership of my content and that deletion ends your rights to it.",
+    "license_granted_to_platform": "Limit the content licence to what is needed to operate the service, and end it when I delete my content.",
+    "third_party_data_sharing": "Do not sell or share my personal information for advertising, and require my opt-in consent.",
+    "data_collection": "Collect only the data needed to provide the service and list each category explicitly.",
+    "personal_information_usage": "Offer an opt-out from marketing, profiling, and other non-essential uses.",
+    "cookies_and_tracking": "Reject non-essential cookies by default and honour Global Privacy Control signals.",
+    "data_retention": "State a concrete retention period for each data category and delete data when it is no longer needed.",
+    "account_deletion": "Make account and data deletion available in the product, not only by email.",
+    "user_rights": "Accept rights requests through a clear, monitored privacy contact and confirm receipt.",
+    "payment_terms": "Disclose the total price, billing date, and any price increase before charging.",
+    "automatic_subscription_renewal": "Send a renewal reminder before charging and allow cancellation in the same way I signed up.",
+    "cancellation_and_refunds": "Provide a clear cancellation path and a refund for unused time where required by law.",
+    "intellectual_property_rights": "Respect my existing intellectual property and do not claim ownership of my content.",
+}
+
 
 def build_brief(
     analysis: dict,
@@ -215,6 +242,7 @@ def build_brief(
     questions = _questions(clauses)
     positives = _positives(clauses)
     document_date = _document_date(text)
+    contact = _contact_summary(text, document.get("source_url"))
 
     return {
         "analysis_id": analysis.get("id"),
@@ -239,6 +267,7 @@ def build_brief(
         "rights": rights,
         "questions_to_ask": questions,
         "positives": positives,
+        "contact": contact,
         "stats": {
             "total_clauses": len(clauses),
             "high_or_critical": distribution.get("HIGH", 0) + distribution.get("CRITICAL", 0),
@@ -627,6 +656,50 @@ def _clip(text: str, limit: int) -> str:
     return text[: limit - 1].rstrip() + "…"
 
 
+_EMAIL_RE = re.compile(
+    r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b",
+    re.IGNORECASE,
+)
+_ADDRESS_RE = re.compile(
+    r"(?:registered|postal|mailing|business|corporate)\s+address\s*[:\-]\s*([^\n]{10,240})",
+    re.IGNORECASE,
+)
+
+
+def _contact_summary(text: str, source_url: Optional[str]) -> dict:
+    """Extract public contact details so letters can actually be sent."""
+    emails: List[str] = []
+    seen: set[str] = set()
+    for match in _EMAIL_RE.finditer(text or ""):
+        value = match.group(0).strip().rstrip(".,;:")
+        lowered = value.lower()
+        if lowered in seen or lowered.endswith((".png", ".jpg", ".svg")):
+            continue
+        seen.add(lowered)
+        emails.append(value)
+
+    priority = ("privacy", "dpo", "legal", "dataprotection", "support", "contact")
+    emails.sort(
+        key=lambda value: next(
+            (index for index, prefix in enumerate(priority) if value.lower().startswith(prefix)),
+            len(priority),
+        )
+    )
+
+    address_match = _ADDRESS_RE.search(text or "")
+    address = address_match.group(1).strip(" .,") if address_match else None
+
+    company = _company_from_url(source_url)
+    if company:
+        company = company.split(".")[0].replace("-", " ").title()
+    return {
+        "company": company,
+        "website": source_url,
+        "emails": emails[:5],
+        "address": _clip(address, 240) if address else None,
+    }
+
+
 def build_rights_letter(
     brief: dict,
     framework: str,
@@ -640,7 +713,14 @@ def build_rights_letter(
         raise ValueError("Unsupported framework. Choose gdpr or ccpa.")
 
     document = brief.get("document") or {}
-    subject_company = company or _company_from_url(document.get("source_url")) or "[Company name]"
+    contact = brief.get("contact") or {}
+    subject_company = (
+        company
+        or contact.get("company")
+        or _company_from_url(document.get("source_url"))
+        or "[Company name]"
+    )
+    privacy_email = next(iter(contact.get("emails") or []), None)
     requester = name or "[Your full name]"
     requester_email = email or "[Your email address]"
     doc_name = document.get("filename") or "the terms of service"
@@ -651,7 +731,10 @@ def build_rights_letter(
 
     if framework == "gdpr":
         subject = f"GDPR data subject request — access, correction, and erasure ({doc_name})"
-        body = f"""To: {subject_company} — Privacy Team / Data Protection Officer
+        to_line = f"{subject_company} — Privacy Team / Data Protection Officer"
+        if privacy_email:
+            to_line = f"{to_line} ({privacy_email})"
+        body = f"""To: {to_line}
 
 From: {requester} <{requester_email}>
 Date: {datetime.now(timezone.utc).date().isoformat()}
@@ -680,7 +763,10 @@ Sincerely,
 """
     else:
         subject = f"CCPA/CPRA privacy request — know, delete, and opt out ({doc_name})"
-        body = f"""To: {subject_company} — Privacy Team
+        to_line = f"{subject_company} — Privacy Team"
+        if privacy_email:
+            to_line = f"{to_line} ({privacy_email})"
+        body = f"""To: {to_line}
 
 From: {requester} <{requester_email}>
 Date: {datetime.now(timezone.utc).date().isoformat()}
@@ -720,6 +806,169 @@ Sincerely,
         "filename": filename,
         "disclaimer": DISCLAIMER,
     }
+
+
+def build_negotiation_letter(
+    brief: dict,
+    name: Optional[str] = None,
+    email: Optional[str] = None,
+    company: Optional[str] = None,
+) -> dict:
+    """Generate a consumer request to change the most problematic clauses.
+
+    Unlike a statutory rights request, this is a negotiation letter: it cites
+    specific language and asks for concrete edits. It is deterministic and
+    only uses clauses already present in the brief.
+    """
+    document = brief.get("document") or {}
+    contact = brief.get("contact") or {}
+    subject_company = (
+        company
+        or contact.get("company")
+        or _company_from_url(document.get("source_url"))
+        or "[Company name]"
+    )
+    requester = name or "[Your full name]"
+    requester_email = email or "[Your email address]"
+    doc_name = document.get("filename") or "the terms of service"
+    source_url = document.get("source_url")
+    concerns = list(brief.get("top_concerns") or [])
+
+    asks: List[str] = []
+    seen: set[str] = set()
+    for concern in concerns:
+        ask = NEGOTIATION_ASKS.get(concern.get("category") or "")
+        if ask and ask not in seen:
+            seen.add(ask)
+            asks.append(ask)
+    if not asks:
+        asks.append(
+            "Bring the agreement in line with plain-language consumer standards, "
+            "including clear notice of changes, a workable cancellation path, and "
+            "limits on data sharing."
+        )
+
+    request_lines = "\n".join(f"{index}. {ask}" for index, ask in enumerate(asks[:6], start=1))
+    evidence = "\n".join(
+        f'- {concern.get("label")} ({concern.get("risk_level")}): '
+        f'"{_clip(concern.get("quote") or "", 220)}"'
+        for concern in concerns[:3]
+        if concern.get("quote")
+    )
+    evidence_block = (
+        f"\nThe following clauses prompted this request:\n{evidence}\n" if evidence else ""
+    )
+    privacy_email = next(iter(contact.get("emails") or []), None)
+    to_line = f"{subject_company} — Legal / Privacy Team"
+    if privacy_email:
+        to_line = f"{to_line} ({privacy_email})"
+
+    subject = f"Requested changes to {doc_name}"
+    body = f"""To: {to_line}
+
+From: {requester} <{requester_email}>
+Date: {datetime.now(timezone.utc).date().isoformat()}
+Subject: {subject}
+
+I am a user of {subject_company} and I have reviewed {doc_name}{f' at {source_url}' if source_url else ''}. I am asking you to make the following changes to the agreement:
+{evidence_block}
+{request_lines}
+
+If you cannot make these changes for all users, please confirm which ones you can offer me individually, and how I can accept them. If a change requires my consent, please send the revised text before it takes effect.
+
+I would appreciate a written response within 30 days. If you need more time, please tell me when I can expect an answer.
+
+Sincerely,
+{requester}
+"""
+    return {
+        "framework": "negotiation",
+        "subject": subject,
+        "body": body.strip() + "\n",
+        "filename": f"clauseclear-negotiation-request-{brief.get('analysis_id')}.txt",
+        "disclaimer": DISCLAIMER,
+    }
+
+
+def _ics_escape(value: str) -> str:
+    return (
+        (value or "")
+        .replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\r\n", "\\n")
+        .replace("\n", "\\n")
+    )
+
+
+def build_deadlines_ics(brief: dict, analysis_url: Optional[str] = None) -> str:
+    """Render deadlines as an RFC 5545 all-day calendar.
+
+    Dates are relative to the day the calendar is generated, because the source
+    clauses describe periods (for example, "30 days") rather than fixed dates.
+    """
+    now = datetime.now(timezone.utc)
+    stamp = now.strftime("%Y%m%dT%H%M%SZ")
+    document = brief.get("document") or {}
+    filename = document.get("filename") or "Document"
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//ClauseClear//Deadlines//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        f"X-WR-CALNAME:{_ics_escape('ClauseClear deadlines — ' + filename)}",
+    ]
+
+    for index, deadline in enumerate(brief.get("deadlines") or []):
+        days = deadline.get("days")
+        if not isinstance(days, int) or days < 0:
+            continue
+        due = (now + timedelta(days=days)).date()
+        next_day = due + timedelta(days=1)
+        label = deadline.get("label") or "Deadline"
+        summary = _ics_escape(f"ClauseClear: {label}")
+        description_parts = [
+            deadline.get("value") or "",
+            deadline.get("context") or "",
+            f"Grade {brief.get('grade')} ({brief.get('score')}/100).",
+            DISCLAIMER,
+        ]
+        if analysis_url:
+            description_parts.append(analysis_url)
+        description = _ics_escape("\n\n".join(part for part in description_parts if part))
+        lines.extend(
+            [
+                "BEGIN:VEVENT",
+                f"UID:clauseclear-{brief.get('analysis_id')}-{index}-{due.strftime('%Y%m%d')}@clauseclear.local",
+                f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{due.strftime('%Y%m%d')}",
+                f"DTEND;VALUE=DATE:{next_day.strftime('%Y%m%d')}",
+                f"SUMMARY:{summary}",
+                f"DESCRIPTION:{description}",
+                "TRANSP:TRANSPARENT",
+                "STATUS:CONFIRMED",
+                "BEGIN:VALARM",
+                "ACTION:DISPLAY",
+                "DESCRIPTION:ClauseClear deadline reminder",
+                "TRIGGER:-P1D",
+                "END:VALARM",
+            ]
+        )
+        if days > 7:
+            lines.extend(
+                [
+                    "BEGIN:VALARM",
+                    "ACTION:DISPLAY",
+                    "DESCRIPTION:ClauseClear deadline in one week",
+                    "TRIGGER:-P7D",
+                    "END:VALARM",
+                ]
+            )
+        lines.append("END:VEVENT")
+
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines) + "\r\n"
 
 
 def _company_from_url(url: Optional[str]) -> Optional[str]:

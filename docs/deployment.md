@@ -132,6 +132,14 @@ npm run preview   # or serve dist/ with nginx/Caddy
 | `TESSERACT_CMD` | Path to tesseract executable | `` | No |
 | `OCR_LANGUAGES` | Tesseract language codes | `eng` | No |
 | `OCR_DPI` | DPI for rendering PDF pages | `300` | No |
+| `SMTP_HOST` | SMTP server for opted-in watch digests | empty (disabled) | No |
+| `SMTP_PORT` | SMTP port | `587` | No |
+| `SMTP_USERNAME` | SMTP username | empty | No |
+| `SMTP_PASSWORD` | SMTP password or app password | empty | No |
+| `SMTP_FROM` | Sender address for digests | `ClauseClear <no-reply@clauseclear.local>` | No |
+| `SMTP_USE_TLS` | STARTTLS on a non-SSL port | `true` | No |
+| `SMTP_USE_SSL` | Use implicit TLS (for example port 465) | `false` | No |
+| `SMTP_TIMEOUT_SECONDS` | SMTP connection timeout | `20` | No |
 
 #### Frontend (`frontend/.env`)
 
@@ -192,7 +200,7 @@ cd backend
 python -m alembic upgrade head
 ```
 
-The current head includes the users/ownership migration and the sharing/watchlist migration (`analysis_shares`, `watched_documents`, `watch_events`).
+The current head includes the users/ownership migration, the sharing/watchlist migration (`analysis_shares`, `watched_documents`, `watch_events`), and the `users.watch_email_notifications` preference column.
 
 ### Scheduled Jobs
 
@@ -213,6 +221,7 @@ cd backend
 python -m scripts.watch_sweep                 # due watches
 python -m scripts.watch_sweep --force         # all active watches
 python -m scripts.watch_sweep --limit 200     # bound work per run
+python -m scripts.watch_sweep --email         # send opted-in email digests
 ```
 
 Example cron entry (daily at 03:00):
@@ -227,7 +236,9 @@ Windows Task Scheduler action:
 powershell.exe -NoProfile -Command "cd C:\path\to\clauseclear\backend; python -m scripts.watch_sweep"
 ```
 
-The sweep records an in-app `WatchEvent` for every check. Email or push delivery is not yet included; the Watchlist page surfaces unread changes.
+The sweep records an in-app `WatchEvent` for every check. With `--email` and `SMTP_HOST` configured, it also sends one digest per account that enabled **Email me when watched terms change** on the Watchlist page. Without SMTP the flag is skipped and the Watchlist page still surfaces unread changes. A typical cron entry for email delivery adds `--email` after the watch sweep runs.
+
+For a hosted deployment, set `FRONTEND_URL` to the public frontend URL so email links, share links, calendar descriptions, and the browser extension deep links point to the right place.
 
 ### Monitoring
 

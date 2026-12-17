@@ -100,16 +100,21 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
         api_key = request.headers.get("x-api-key", "")
         return f"{ip}:{api_key}"
 
-    def _limit_for_path(self, path: str) -> int:
-        for prefix in ("/api/ingest", "/api/analyze", "/api/chat"):
-            if path.startswith(prefix):
-                if prefix == "/api/ingest":
-                    return settings.rate_limit_ingest
-                if prefix == "/api/analyze":
-                    return settings.rate_limit_analyze
-                if prefix == "/api/chat":
-                    return settings.rate_limit_chat
-        return settings.rate_limit_default
+    def _classify_path(self, path: str) -> tuple[str, int]:
+        """Return ``(bucket, limit)`` for a request path.
+
+        Each group gets its own counter, so unrelated traffic (for example a
+        history page load) cannot consume the ingest or analyze quota.
+        """
+        if path.startswith("/api/ingest"):
+            return "ingest", settings.rate_limit_ingest
+        if path.startswith("/api/analyze"):
+            return "analyze", settings.rate_limit_analyze
+        if path.startswith("/api/chat"):
+            return "chat", settings.rate_limit_chat
+        if path in ("/health", "/api/health"):
+            return "health", settings.rate_limit_health
+        return "default", settings.rate_limit_default
 
     def _check_redis(self, key: str, limit: int) -> Optional[tuple[bool, int, float]]:
         """Check rate limit using Redis. Returns None if Redis unavailable."""
@@ -157,8 +162,8 @@ class RateLimitingMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
         path = request.url.path
-        key = self._client_key(request)
-        limit = self._limit_for_path(path)
+        bucket, limit = self._classify_path(path)
+        key = f"{self._client_key(request)}:{bucket}"
         allowed, remaining, reset_at = self._check(key, limit)
 
         headers = {

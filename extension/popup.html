@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ClauseClear</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="header">
+      <img src="icons/icon48.png" alt="" class="logo" width="32" height="32" />
+      <div>
+        <p class="brand">ClauseClear</p>
+        <p class="tagline">Know what you are agreeing to</p>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="card" aria-labelledby="current-page-title">
+        <p class="eyebrow" id="current-page-title">Current page</p>
+        <p class="page-title" id="page-title">Reading this tab…</p>
+        <p class="page-url" id="page-url"></p>
+        <button type="button" class="primary" id="analyze-page" disabled>
+          Analyze this page
+        </button>
+        <p class="hint" id="page-hint" hidden></p>
+      </section>
+
+      <section class="links" aria-labelledby="legal-links-title">
+        <div class="links-header">
+          <p class="eyebrow" id="legal-links-title">Legal pages linked here</p>
+          <span class="count" id="links-count"></span>
+        </div>
+        <div id="links-list" class="links-list">
+          <p class="muted" id="links-empty">Scanning links…</p>
+        </div>
+      </section>
+
+      <details class="settings">
+        <summary>Settings</summary>
+        <label for="frontend-url">ClauseClear app URL</label>
+        <div class="settings-row">
+          <input
+            id="frontend-url"
+            type="url"
+            placeholder="http://127.0.0.1:5173"
+            spellcheck="false"
+          />
+          <button type="button" id="save-settings" class="secondary">Save</button>
+        </div>
+        <p class="hint" id="settings-hint">
+          Use the address where you run the ClauseClear frontend.
+        </p>
+      </details>
+    </main>
+
+    <footer class="footer">
+      <span>Informational only — not legal advice.</span>
+    </footer>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

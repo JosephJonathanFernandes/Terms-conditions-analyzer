@@ -83,24 +83,32 @@ def revoke_share(token: str, owner_id: int) -> bool:
         return True
 
 
-def get_shared_report(token: str) -> Optional[dict]:
-    """Resolve a public share token to a read-only report.
+def _resolve_share(db: Session, token: str) -> Optional[AnalysisShare]:
+    """Return a live share or None for missing, revoked, and expired links.
 
     Expired and revoked links are treated as not found so the API does not
     reveal whether a link ever existed.
     """
+    share = db.query(AnalysisShare).filter(AnalysisShare.token == token).first()
+    if not share or share.revoked_at is not None:
+        return None
+    if share.expires_at is not None and share.expires_at < datetime.utcnow():
+        return None
+    return share
+
+
+def get_shared_report(token: str, count_view: bool = True) -> Optional[dict]:
+    """Resolve a public share token to a read-only report."""
     with SessionLocal() as db:
-        share = db.query(AnalysisShare).filter(AnalysisShare.token == token).first()
-        if not share or share.revoked_at is not None:
-            return None
-        now = datetime.utcnow()
-        if share.expires_at is not None and share.expires_at < now:
+        share = _resolve_share(db, token)
+        if not share:
             return None
 
-        share.view_count = (share.view_count or 0) + 1
-        share.last_viewed_at = now
-        db.commit()
-        db.refresh(share)
+        if count_view:
+            share.view_count = (share.view_count or 0) + 1
+            share.last_viewed_at = datetime.utcnow()
+            db.commit()
+            db.refresh(share)
 
         analysis = analysis_service.get_analysis(
             share.analysis_id, owner_id=share.created_by
@@ -119,6 +127,14 @@ def get_shared_report(token: str) -> Optional[dict]:
             "analysis": analysis,
             "brief": brief,
         }
+
+
+def get_shared_badge(token: str) -> Optional[dict]:
+    """Return the brief behind a live share without counting a page view."""
+    report = get_shared_report(token, count_view=False)
+    if not report:
+        return None
+    return {"brief": report["brief"], "share": report["share"]}
 
 
 def _serialize_share(share: AnalysisShare) -> dict:
