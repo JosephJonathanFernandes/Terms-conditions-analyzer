@@ -79,7 +79,14 @@
 - Alembic migration for the `watch_email_notifications` preference
 - 116 backend pytest tests, 22 frontend Vitest tests, 6 Chromium E2E tests
 
-## Phase 11: Future Enhancements (Backlog)
+## Phase 11: Compound Risks, Priority Lens, and Terms Receipts — Complete
+- Cross-clause compound risk patterns: deterministic rules over detected clause categories that fire only when every required group is present (e.g. arbitration + liability cap = "no practical path to challenge a charge"); each result cites its supporting clauses and is included in the Decision Brief and text summary
+- Personal priority lens (`GET /api/analysis/{id}/lens?priorities=...`): re-weights the same deterministic clause evidence around privacy, money, disputes, ownership, and exit priorities, returning per-priority scores, statuses, top clauses, and an overall lens score without changing the document's grade
+- Verifiable Terms Receipts (`GET /api/analysis/{id}/receipt`, `POST /api/receipts/verify`): signed JSON snapshots with an HMAC-SHA256 signature (server secret) and SHA-256 of the analyzed text; tamper-evident and publicly verifiable with no account
+- Public `/verify` page with paste/load-file verification and a footer link; receipt download and priority lens integrated into the owner's Decision Brief
+- 134 backend pytest tests, 29 frontend Vitest tests, 7 Chromium E2E tests
+
+## Phase 12: Future Enhancements (Backlog)
 - Multi-worker Redis-backed rate limiting
 - Multi-language support and additional rights frameworks (LGPD, PIPEDA letters)
 - Push notifications or a hosted digest scheduler for watch changes

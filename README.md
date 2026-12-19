@@ -5,14 +5,14 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 116 backend + 22 frontend](https://img.shields.io/badge/tests-138-green.svg)](./backend/tests/)
+[![Tests: 134 backend + 29 frontend](https://img.shields.io/badge/tests-163-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
 
 **ClauseClear** helps ordinary people understand what they are agreeing to — and what to do about it. It extracts Terms & Conditions from a URL, PDF, DOCX, or pasted text; detects 21 legal clause categories; assigns explainable risk levels (LOW/MEDIUM/HIGH/CRITICAL); and turns the result into a **Decision Brief**: a transparent grade, the clauses that matter most, a checked-off action plan, deadlines, money terms, and the data rights you can exercise.
 
-It also compares two policy versions clause-by-clause, generates GDPR/CCPA rights requests and negotiation letters, exports deadlines to your calendar, shares read-only briefs with a revocable link and embeddable grade badge, and watches a terms page for future changes — with optional email digests and a one-click browser extension.
+It also flags **compound risks** when clauses read together create a bigger problem, re-weights the same evidence through a personal **priority lens**, and issues **verifiable Terms Receipts** that anyone can check later. It compares two policy versions clause-by-clause, generates GDPR/CCPA rights requests and negotiation letters, exports deadlines to your calendar, shares read-only briefs with a revocable link and embeddable grade badge, and watches a terms page for future changes — with optional email digests and a one-click browser extension.
 
 > ⚠️ **Not legal advice.** ClauseClear provides informational explanations only. Consult a qualified attorney for legal interpretation.
 
@@ -32,6 +32,9 @@ It also compares two policy versions clause-by-clause, generates GDPR/CCPA right
 | **🤖 Ask Your Terms** | RAG-powered Q&A with citations to original clauses |
 | **📊 Results Dashboard** | Risk distribution charts, clause category breakdown, executive summary |
 | **🧭 Decision Brief** | A one-page, deterministic verdict with a transparent score/grade, ranked concerns, a persistent action checklist, deadlines, money terms, questions to ask, and what looks reasonable |
+| **🧱 Compound Risk Detection** | Deterministic flags for risky clause combinations (for example mandatory arbitration plus a liability cap), each citing the clauses that triggered it |
+| **🎯 Priority Lens** | Re-weight the same clause evidence around privacy, money, disputes, ownership, or exit priorities — with a per-priority score, without changing the overall grade |
+| **🧾 Verifiable Terms Receipts** | Download a signed JSON snapshot of an analysis (HMAC-SHA256 + document SHA-256) and verify publicly at `/verify` that it was issued here and has not been edited |
 | **🔄 Document Comparison** | Match clauses by category and text similarity (not database IDs) — see added, removed, and rewritten clauses with risk deltas |
 | **🕵️ Change Watch** | Save a terms URL, re-check it on demand or on a schedule, and get the exact clause-level diff with a clear impact summary |
 | **📬 Watch Email Digests** | Opt in to one digest per check, delivered by the scheduled sweep when SMTP is configured (off by default; no paid service required) |
@@ -193,14 +196,14 @@ Email digests are opt-in per account (toggle on the Watchlist page) and require 
 
 ## 🧪 Testing
 
-### Backend (116 tests)
+### Backend (134 tests)
 
 ```powershell
 cd backend
 python -m pytest tests/ -q
 ```
 
-### Frontend (22 tests)
+### Frontend (29 tests)
 
 ```powershell
 cd frontend

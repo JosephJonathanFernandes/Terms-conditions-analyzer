@@ -190,9 +190,73 @@ Returns the deterministic **Decision Brief** used by the results dashboard and e
   },
   "questions_to_ask": [],
   "positives": [],
+  "compound_risks": [
+    {
+      "id": "no_effective_remedy",
+      "title": "No practical path to challenge a charge",
+      "severity": "CRITICAL",
+      "summary": "Dispute terms steer claims away from court while a liability cap limits what you could recover.",
+      "why_it_matters": "...",
+      "recommended_action": "...",
+      "categories": ["arbitration", "liability_limitations"],
+      "clauses": [
+        { "clause_id": 4, "category": "arbitration", "label": "Arbitration", "risk_level": "HIGH", "quote": "You agree to binding arbitration." }
+      ]
+    }
+  ],
   "stats": { "total_clauses": 12, "high_or_critical": 3 }
 }
 ```
+
+`compound_risks` is a deterministic cross-clause list. A pattern only fires when every required clause group is present (for example arbitration or dispute resolution plus a liability limitation), so a single clause never triggers one. Rules are ordered by severity and each result cites up to four supporting clauses.
+
+`GET /api/analysis/{id}/lens`
+
+Query params: optional comma-separated `priorities` from `privacy`, `money`, `disputes`, `ownership`, `exit` (defaults to all). Unknown priorities return `422`.
+
+Returns a personal priority view of the same clause evidence:
+
+```json
+{
+  "analysis_id": 1,
+  "selected": ["privacy", "money", "disputes"],
+  "priorities": [
+    {
+      "id": "disputes",
+      "label": "Disputes & liability",
+      "description": "Arbitration, class actions, liability caps, and indemnity.",
+      "score": 78,
+      "grade": "B",
+      "verdict": "Mostly standard with a few points to check",
+      "status": "watch",
+      "status_label": "Watch",
+      "clause_count": 2,
+      "categories_found": ["arbitration", "liability_limitations"],
+      "top_clause": { "clause_id": 4, "category": "arbitration", "label": "Arbitration", "risk_level": "HIGH", "quote": "..." }
+    }
+  ],
+  "overall": { "score": 87, "grade": "A", "verdict": "Broadly balanced terms" },
+  "weakest": "disputes",
+  "strongest": "money",
+  "headline": "...",
+  "summary": "...",
+  "disclaimer": "..."
+}
+```
+
+Each priority counts a category once at its highest detected risk. The lens never changes the document's overall grade.
+
+`GET /api/analysis/{id}/receipt`
+
+Query params: optional `download=true` to return an attachment (`clauseclear-receipt-{id}.json`).
+
+Issues a **Terms Receipt**: a signed JSON snapshot containing `receipt_version`, `issued_at`, `analysis_id`, `document` (id, filename, source, upload time), `document_sha256` (SHA-256 of the analyzed text), `clause_count`, `grade`, `score`, `risk_distribution`, `top_categories`, `signature`, and `signature_algorithm` (`HMAC-SHA256`). The signature covers the canonical JSON of every field except `signature` and `signature_algorithm`, keyed with the server's `SECRET_KEY`, so editing any signed field breaks verification. It is issued on demand and not stored.
+
+`POST /api/receipts/verify`
+
+Body: `{ "receipt": { ... } }`. No account required.
+
+Returns `{ "valid": true | false, "reason": "..." }`, plus `issued_at`, `analysis_id`, `grade`, `score`, `clause_count`, and `document_sha256` when valid. Malformed receipts and mismatched signatures return `200` with `valid: false` and an explanatory reason.
 
 `GET /api/analysis/{id}/rights-letter`
 

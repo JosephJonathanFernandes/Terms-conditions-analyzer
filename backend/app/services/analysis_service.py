@@ -22,6 +22,7 @@ from app.services.brief_service import (
     build_negotiation_letter,
     build_rights_letter,
 )
+from app.services import lens_service, receipt_service
 from app.services.metrics_service import record_analysis, record_clause
 
 
@@ -405,6 +406,53 @@ def get_deadlines_ics(
     """Generate an all-day calendar of deadlines detected in the analysis."""
     brief = get_brief(analysis_id, owner_id=owner_id)
     return build_deadlines_ics(brief, analysis_url=analysis_url)
+
+
+def get_lens(
+    analysis_id: int,
+    priorities: Optional[list[str]] = None,
+    owner_id: Optional[int] = None,
+) -> dict:
+    """Build the personal priority lens for an analysis."""
+    with SessionLocal() as db:
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
+        if not analysis:
+            raise ValueError("Analysis not found")
+        document = db.query(Document).filter(Document.id == analysis.document_id).first()
+        clauses = db.query(Clause).filter(Clause.analysis_id == analysis.id).all()
+        a_data = _serialize(analysis, clauses)
+        brief = build_brief(
+            a_data,
+            _document_payload(document),
+            full_text=document.extracted_text if document else None,
+        )
+    return lens_service.build_lens(brief, a_data["clauses"], priorities=priorities)
+
+
+def get_receipt(analysis_id: int, owner_id: Optional[int] = None) -> dict:
+    """Build a signed Terms Receipt for an analysis."""
+    with SessionLocal() as db:
+        analysis = (
+            _owned_analysis_query(db, owner_id)
+            .filter(Analysis.id == analysis_id)
+            .first()
+        )
+        if not analysis:
+            raise ValueError("Analysis not found")
+        document = db.query(Document).filter(Document.id == analysis.document_id).first()
+        clauses = db.query(Clause).filter(Clause.analysis_id == analysis.id).all()
+        a_data = _serialize(analysis, clauses)
+        brief = build_brief(
+            a_data,
+            _document_payload(document),
+            full_text=document.extracted_text if document else None,
+        )
+        text = document.extracted_text if document else None
+    return receipt_service.build_receipt(brief, text)
 
 
 def _document_payload(document: Optional[Document]) -> dict:

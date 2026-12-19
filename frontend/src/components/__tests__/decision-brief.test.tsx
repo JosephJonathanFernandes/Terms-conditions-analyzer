@@ -1,8 +1,99 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { DecisionBrief } from "@/components/brief/DecisionBrief";
-import type { DecisionBrief as Brief } from "@/types";
+import { api } from "@/services/api";
+import type { DecisionBrief as Brief, PriorityLens } from "@/types";
+
+const lens: PriorityLens = {
+  analysis_id: 7,
+  selected: ["privacy", "money", "disputes", "ownership", "exit"],
+  priorities: [
+    {
+      id: "privacy",
+      label: "Privacy & data",
+      description: "What is collected and who receives it.",
+      score: 89,
+      grade: "A",
+      verdict: "Broadly balanced terms",
+      status: "clear",
+      status_label: "Clear",
+      clause_count: 1,
+      categories_found: ["data_collection"],
+      top_clause: {
+        clause_id: 11,
+        category: "data_collection",
+        label: "Data collection",
+        risk_level: "HIGH",
+        quote: "We collect your name and email.",
+      },
+    },
+    {
+      id: "money",
+      label: "Money & renewal",
+      description: "Prices, billing, and renewal.",
+      score: 99,
+      grade: "A",
+      verdict: "Broadly balanced terms",
+      status: "clear",
+      status_label: "Clear",
+      clause_count: 0,
+      categories_found: [],
+      top_clause: null,
+    },
+    {
+      id: "disputes",
+      label: "Disputes & liability",
+      description: "Arbitration and liability caps.",
+      score: 58,
+      grade: "C",
+      verdict: "Review the key clauses before accepting",
+      status: "watch",
+      status_label: "Watch",
+      clause_count: 2,
+      categories_found: ["arbitration", "liability_limitations"],
+      top_clause: {
+        clause_id: 11,
+        category: "arbitration",
+        label: "Arbitration",
+        risk_level: "HIGH",
+        quote: "You agree to binding arbitration.",
+      },
+    },
+    {
+      id: "ownership",
+      label: "Content & ownership",
+      description: "Ownership and licence.",
+      score: 100,
+      grade: "A",
+      verdict: "Broadly balanced terms",
+      status: "clear",
+      status_label: "Clear",
+      clause_count: 0,
+      categories_found: [],
+      top_clause: null,
+    },
+    {
+      id: "exit",
+      label: "Exit & changes",
+      description: "Termination and changes.",
+      score: 100,
+      grade: "A",
+      verdict: "Broadly balanced terms",
+      status: "clear",
+      status_label: "Clear",
+      clause_count: 0,
+      categories_found: [],
+      top_clause: null,
+    },
+  ],
+  overall: { score: 89, grade: "A", verdict: "Broadly balanced terms" },
+  weakest: "disputes",
+  strongest: "money",
+  headline: "Disputes & liability is your weakest area at 58/100.",
+  summary: "A second view of the same clause evidence.",
+  disclaimer: "Informational only.",
+};
 
 const brief: Brief = {
   analysis_id: 7,
@@ -88,6 +179,26 @@ const brief: Brief = {
     emails: ["privacy@example.com"],
     address: null,
   },
+  compound_risks: [
+    {
+      id: "no_effective_remedy",
+      title: "No practical path to challenge a charge",
+      severity: "CRITICAL",
+      summary: "Dispute terms steer claims away from court while a liability cap limits recovery.",
+      why_it_matters: "Together they can leave you without a realistic way to recover money.",
+      recommended_action: "Check the arbitration opt-out window before you pay.",
+      categories: ["arbitration", "liability_limitations"],
+      clauses: [
+        {
+          clause_id: 11,
+          category: "arbitration",
+          label: "Arbitration",
+          risk_level: "HIGH",
+          quote: "You agree to binding arbitration.",
+        },
+      ],
+    },
+  ],
   questions_to_ask: ["Can I opt out of arbitration?"],
   positives: ["A retention period is disclosed."],
   stats: {
@@ -102,9 +213,14 @@ const brief: Brief = {
 describe("DecisionBrief", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.spyOn(api, "getLens").mockResolvedValue(lens);
   });
 
-  it("renders the verdict, concerns, and action plan", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("renders the verdict, concerns, and action plan", async () => {
     render(
       <MemoryRouter>
         <DecisionBrief brief={brief} editable />
@@ -113,7 +229,7 @@ describe("DecisionBrief", () => {
 
     expect(screen.getByText("Review the key clauses before accepting")).toBeInTheDocument();
     expect(screen.getByText("2 high-risk clauses need attention.")).toBeInTheDocument();
-    expect(screen.getByText("Arbitration")).toBeInTheDocument();
+    expect(screen.getAllByText("Arbitration").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Check the arbitration opt-out window")).toBeInTheDocument();
     expect(screen.getByText("$9.99")).toBeInTheDocument();
     expect(screen.getByText("Access a copy of your personal data")).toBeInTheDocument();
@@ -123,16 +239,28 @@ describe("DecisionBrief", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /add to calendar/i })).toBeInTheDocument();
     expect(screen.getByText("privacy@example.com")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /view clause/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /view clause/i }).length).toBeGreaterThanOrEqual(2);
+
+    // Compound risks cite the clauses that triggered them.
+    expect(screen.getByText("Risks that compound")).toBeInTheDocument();
+    expect(screen.getByText("No practical path to challenge a charge")).toBeInTheDocument();
+    expect(screen.getByText("Clauses that triggered this")).toBeInTheDocument();
+
+    // Priority lens and Terms Receipt are available on the owner's brief.
+    expect(screen.getByText("Priority lens")).toBeInTheDocument();
+    expect(await screen.findByText("Disputes & liability is your weakest area at 58/100.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /download receipt/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /verify a receipt/i })).toBeInTheDocument();
   });
 
-  it("persists checked actions on the device", () => {
+  it("persists checked actions on the device", async () => {
     render(
       <MemoryRouter>
         <DecisionBrief brief={brief} editable />
       </MemoryRouter>
     );
 
+    await screen.findByText("Disputes & liability is your weakest area at 58/100.");
     const toggle = screen.getByRole("button", {
       name: /mark check the arbitration opt-out window as done/i,
     });
@@ -160,6 +288,9 @@ describe("DecisionBrief", () => {
     expect(screen.queryByRole("button", { name: /add to calendar/i })).not.toBeInTheDocument();
     expect(screen.queryByText("privacy@example.com")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /share this brief/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Priority lens")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /download receipt/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Risks that compound")).toBeInTheDocument();
     expect(screen.getByText("Informational explanations only. Not legal advice.")).toBeInTheDocument();
   });
 });

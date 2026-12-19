@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
+  BadgeCheck,
   CalendarClock,
   CalendarPlus,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   FileText,
   HelpCircle,
+  Layers,
   Mail,
   PenLine,
   Scale,
@@ -23,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { toast } from "@/components/ui/toast";
 import { api } from "@/services/api";
+import { PriorityLensPanel } from "@/components/brief/PriorityLensPanel";
 
 interface Props {
   brief: Brief;
@@ -62,6 +65,8 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
   const [letterCompany, setLetterCompany] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [downloadingCalendar, setDownloadingCalendar] = useState(false);
+  const [downloadingReceipt, setDownloadingReceipt] = useState(false);
+  const compoundRisks = brief.compound_risks ?? [];
 
   const gradeTone = useMemo(() => gradeColor(brief.grade), [brief.grade]);
   const done = new Set(completed);
@@ -94,6 +99,13 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
       ...brief.top_concerns.map(
         (c) => `• [${c.risk_level}] ${c.label}: ${c.why_it_matters}`
       ),
+      ...(compoundRisks.length > 0
+        ? [
+            "",
+            "Compound risks:",
+            ...compoundRisks.map((risk) => `• [${risk.severity}] ${risk.title}: ${risk.summary}`),
+          ]
+        : []),
       "",
       "Action plan:",
       ...brief.actions.map((a) => `- ${a.title}: ${a.detail}`),
@@ -162,6 +174,27 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
       toast.error(err.message || "Could not export the calendar");
     } finally {
       setDownloadingCalendar(false);
+    }
+  };
+
+  const downloadReceipt = async () => {
+    setDownloadingReceipt(true);
+    try {
+      const res = await api.downloadReceipt(brief.analysis_id);
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `clauseclear-receipt-${brief.analysis_id}.json`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(anchor);
+      toast.success("Receipt downloaded — anyone can verify it later");
+    } catch (err: any) {
+      toast.error(err.message || "Could not generate the receipt");
+    } finally {
+      setDownloadingReceipt(false);
     }
   };
 
@@ -274,6 +307,81 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
           </div>
         </section>
       )}
+
+      {/* Compound risks */}
+      {compoundRisks.length > 0 && (
+        <section className="rounded-xl border border-orange-200 bg-orange-50/30 p-6 shadow-sm">
+          <div className="mb-1 flex items-center gap-2">
+            <Layers className="h-5 w-5 text-orange-600" />
+            <h3 className="text-lg font-bold text-navy-900">Risks that compound</h3>
+          </div>
+          <p className="mb-4 text-sm text-gray-600">
+            Each clause can look manageable on its own. These flags fire when clauses read together
+            create a bigger problem — every flag cites the clauses that triggered it.
+          </p>
+          <div className="space-y-4">
+            {compoundRisks.map((risk) => (
+              <article key={risk.id} className="rounded-xl border border-orange-100 bg-white p-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`rounded border px-2 py-0.5 text-xs font-semibold ${riskColor(risk.severity)}`}
+                  >
+                    {risk.severity}
+                  </span>
+                  <h4 className="text-sm font-bold text-navy-900">{risk.title}</h4>
+                </div>
+                <p className="mt-2 text-sm text-gray-700">{risk.summary}</p>
+                <div className="mt-3 grid gap-2 md:grid-cols-2">
+                  <p className="text-sm text-gray-700">
+                    <span className="font-semibold text-navy-900">Why it matters: </span>
+                    {risk.why_it_matters}
+                  </p>
+                  <p className="text-sm text-gray-700">
+                    <span className="font-semibold text-navy-900">What to do: </span>
+                    {risk.recommended_action}
+                  </p>
+                </div>
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Clauses that triggered this
+                  </p>
+                  {risk.clauses.map((clause) => (
+                    <div
+                      key={`${risk.id}-${clause.clause_id}`}
+                      className="rounded-lg border border-gray-200 bg-gray-50/60 p-3"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${riskColor(
+                            clause.risk_level
+                          )}`}
+                        >
+                          {clause.risk_level}
+                        </span>
+                        <span className="text-xs font-semibold text-gray-700">{clause.label}</span>
+                        {editable && (
+                          <Link
+                            to={`/clause/${clause.clause_id}`}
+                            className="ml-auto text-[11px] font-medium text-blue-600 hover:underline"
+                          >
+                            View clause →
+                          </Link>
+                        )}
+                      </div>
+                      <blockquote className="mt-1.5 border-l-2 border-gray-300 pl-2 text-xs italic text-gray-600">
+                        “{clause.quote}”
+                      </blockquote>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Priority lens */}
+      {editable && <PriorityLensPanel analysisId={brief.analysis_id} editable={editable} />}
 
       {/* Action plan */}
       <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -499,6 +607,33 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {/* Terms Receipt */}
+      {editable && (
+        <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className="mb-1 flex items-center gap-2">
+            <BadgeCheck className="h-5 w-5 text-teal-600" />
+            <h3 className="text-lg font-bold text-navy-900">Verifiable Terms Receipt</h3>
+          </div>
+          <p className="text-sm text-gray-600">
+            A signed JSON snapshot of this analysis: the grade, score, cited categories, and a
+            SHA-256 hash of the analyzed text. Save it and anyone can verify later that it was
+            issued by this ClauseClear server and has not been edited.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={downloadReceipt} disabled={downloadingReceipt}>
+              <Download className="mr-1.5 h-4 w-4" />
+              {downloadingReceipt ? "Generating…" : "Download receipt (JSON)"}
+            </Button>
+            <Link
+              to="/verify"
+              className="inline-flex h-9 items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Verify a receipt
+            </Link>
+          </div>
         </section>
       )}
 

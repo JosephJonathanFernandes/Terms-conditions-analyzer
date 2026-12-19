@@ -8,6 +8,8 @@ import type {
   User,
   OAuthProvider,
   DecisionBrief,
+  PriorityLens,
+  ReceiptVerification,
   ShareLink,
   SharedReport,
   Watch,
@@ -256,6 +258,26 @@ export const api = {
     if (!res.ok) throw new Error(`Calendar export failed (${res.status})`);
     return res;
   },
+
+  getLens: (analysisId: number, priorities: string[]) =>
+    request<PriorityLens>(
+      `/analysis/${analysisId}/lens?priorities=${encodeURIComponent(priorities.join(","))}`
+    ),
+
+  downloadReceipt: async (analysisId: number) => {
+    const token = getAuthToken();
+    const res = await fetch(`${API_BASE}/analysis/${analysisId}/receipt?download=true`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
+    if (!res.ok) throw new Error(`Receipt download failed (${res.status})`);
+    return res;
+  },
+
+  verifyReceipt: (receipt: unknown) =>
+    request<ReceiptVerification>("/receipts/verify", {
+      method: "POST",
+      body: JSON.stringify({ receipt }),
+    }),
 
   // Share links
   createShare: (analysisId: number, expiresInDays = 30) =>

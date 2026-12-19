@@ -65,6 +65,12 @@ def test_brief_contains_actionable_sections(client, clean_db):
     assert "ccpa" in frameworks
     assert any("delete" in item["right"].lower() for item in brief["rights"]["items"])
 
+    risk_ids = {risk["id"] for risk in brief["compound_risks"]}
+    assert "no_effective_remedy" in risk_ids
+    assert "data_maximization" in risk_ids
+    for risk in brief["compound_risks"]:
+        assert risk["clauses"] and risk["recommended_action"]
+
 
 def test_brief_is_owner_scoped(client, clean_db):
     headers = _register(client)

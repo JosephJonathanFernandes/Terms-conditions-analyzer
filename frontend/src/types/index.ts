@@ -175,6 +175,95 @@ export interface BriefContact {
   address: string | null;
 }
 
+export interface CompoundRiskClause {
+  clause_id: number;
+  category: string;
+  label: string;
+  risk_level: RiskLevel;
+  quote: string;
+}
+
+export interface CompoundRisk {
+  id: string;
+  title: string;
+  severity: RiskLevel;
+  summary: string;
+  why_it_matters: string;
+  recommended_action: string;
+  categories: string[];
+  clauses: CompoundRiskClause[];
+}
+
+export type LensPriority = "privacy" | "money" | "disputes" | "ownership" | "exit";
+
+export interface LensPriorityResult {
+  id: LensPriority;
+  label: string;
+  description: string;
+  score: number;
+  grade: string;
+  verdict: string;
+  status: "clear" | "watch" | "concern";
+  status_label: string;
+  clause_count: number;
+  categories_found: string[];
+  top_clause: {
+    clause_id: number | null;
+    category: string;
+    label: string;
+    risk_level: RiskLevel;
+    quote: string;
+  } | null;
+}
+
+export interface PriorityLens {
+  analysis_id: number;
+  selected: LensPriority[];
+  priorities: LensPriorityResult[];
+  overall: {
+    score: number;
+    grade: string;
+    verdict: string;
+  };
+  weakest: LensPriority;
+  strongest: LensPriority;
+  headline: string;
+  summary: string;
+  disclaimer: string;
+}
+
+export interface TermsReceipt {
+  receipt_version: number;
+  issued_at: string;
+  analysis_id: number;
+  document: {
+    id?: number | null;
+    filename?: string | null;
+    source_type?: string | null;
+    source_url?: string | null;
+    uploaded_at?: string | null;
+  };
+  document_sha256: string;
+  clause_count: number;
+  grade: string;
+  score: number;
+  risk_distribution: Record<string, number>;
+  top_categories: string[];
+  signature: string;
+  signature_algorithm: string;
+}
+
+export interface ReceiptVerification {
+  valid: boolean;
+  reason: string;
+  issued_at?: string;
+  analysis_id?: number;
+  grade?: string;
+  score?: number;
+  clause_count?: number;
+  document_sha256?: string;
+}
+
 export interface DecisionBrief {
   analysis_id: number;
   document: {
@@ -206,6 +295,7 @@ export interface DecisionBrief {
     notes: string;
   };
   contact: BriefContact;
+  compound_risks: CompoundRisk[];
   questions_to_ask: string[];
   positives: string[];
   stats: {

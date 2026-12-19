@@ -16,7 +16,7 @@ cd backend
 python -m pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-The suite currently contains **116 tests**.
+The suite currently contains **134 tests**.
 
 | File | What it tests |
 |------|---------------|
@@ -30,7 +30,10 @@ The suite currently contains **116 tests**.
 | `test_rate_limiting.py` | Rate limiter window logic, per-category bucket isolation and CORS preflight bypass |
 | `test_error_middleware.py` | Error response shapes, request IDs |
 | `test_auth.py` | Registration, login, JWT, per-user scoping |
-| `test_brief.py` | Decision Brief, deadlines, contact extraction, rights detection, GDPR/CCPA and negotiation letters, calendar export, report exports, document→analysis and clause endpoints |
+| `test_brief.py` | Decision Brief, compound risks in the brief, deadlines, contact extraction, rights detection, GDPR/CCPA and negotiation letters, calendar export, report exports, document→analysis and clause endpoints |
+| `test_patterns.py` | Cross-clause compound risk patterns: trigger combinations, severity ordering, clause citations, quote clipping |
+| `test_lens.py` | Priority lens normalization/validation, per-priority scoring and statuses, weakest/strongest selection, owner-scoped API |
+| `test_receipts.py` | Terms Receipt signing, tamper detection, malformed input handling, public verification API, download and owner scoping |
 | `test_comparison_service.py` | Content-based clause matching, added/removed/rewritten detection, risk deltas, API comparison |
 | `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership, SVG grade badge |
 | `test_watches.py` | Snapshot creation, unchanged/changed checks, event history, unread counts, ownership |
@@ -60,7 +63,9 @@ npm test
 | `src/components/__tests__/skeleton.test.tsx` | Skeleton loading states |
 | `src/components/__tests__/dropzone.test.tsx` | Drag-and-drop upload |
 | `src/components/__tests__/risk-distribution-chart.test.tsx` | Recharts charts |
-| `src/components/__tests__/decision-brief.test.tsx` | Decision Brief rendering, checklist persistence, read-only shared mode |
+| `src/components/__tests__/decision-brief.test.tsx` | Decision Brief rendering (including compound risks, priority lens host, receipt actions), checklist persistence, read-only shared mode |
+| `src/components/__tests__/priority-lens.test.tsx` | Priority lens loading, toggle requests, last-priority guard, error state |
+| `src/tests/verify-receipt.test.tsx` | Receipt verification page: invalid JSON, valid details, tamper failure, network error |
 
 ### Run UI mode
 
@@ -93,6 +98,7 @@ npm run test:e2e
 | `e2e/tests/history.spec.ts` | History page |
 | `e2e/tests/compare.spec.ts` | Compare page |
 | `e2e/tests/a11y.spec.ts` | Accessibility basics |
+| `e2e/tests/receipt.spec.ts` | Compound risks and priority lens on the brief, receipt download, public verification, tamper detection |
 
 ### Run specific project
 

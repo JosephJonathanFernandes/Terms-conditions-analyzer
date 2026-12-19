@@ -15,6 +15,8 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+from app.services.pattern_service import build_compound_risks
+
 CATEGORY_META: Dict[str, Dict[str, str]] = {
     "data_collection": {
         "label": "Data collection",
@@ -243,6 +245,7 @@ def build_brief(
     positives = _positives(clauses)
     document_date = _document_date(text)
     contact = _contact_summary(text, document.get("source_url"))
+    compound_risks = build_compound_risks(clauses)
 
     return {
         "analysis_id": analysis.get("id"),
@@ -268,6 +271,7 @@ def build_brief(
         "questions_to_ask": questions,
         "positives": positives,
         "contact": contact,
+        "compound_risks": compound_risks,
         "stats": {
             "total_clauses": len(clauses),
             "high_or_critical": distribution.get("HIGH", 0) + distribution.get("CRITICAL", 0),
@@ -276,6 +280,19 @@ def build_brief(
         },
         "disclaimer": DISCLAIMER,
     }
+
+
+def grade_for_score(score: int) -> tuple[str, str]:
+    """Map a 0-100 score to a letter grade and plain-language verdict."""
+    if score >= 85:
+        return "A", "Broadly balanced terms"
+    if score >= 70:
+        return "B", "Mostly standard with a few points to check"
+    if score >= 55:
+        return "C", "Review the key clauses before accepting"
+    if score >= 40:
+        return "D", "Significant concerns — proceed carefully"
+    return "E", "High-risk terms — strong caution advised"
 
 
 def _score(clauses: List[dict]) -> tuple[int, str, str, str]:
@@ -291,17 +308,7 @@ def _score(clauses: List[dict]) -> tuple[int, str, str, str]:
             score += credit
 
     score_int = int(max(0, min(100, round(score))))
-
-    if score_int >= 85:
-        grade, verdict = "A", "Broadly balanced terms"
-    elif score_int >= 70:
-        grade, verdict = "B", "Mostly standard with a few points to check"
-    elif score_int >= 55:
-        grade, verdict = "C", "Review the key clauses before accepting"
-    elif score_int >= 40:
-        grade, verdict = "D", "Significant concerns — proceed carefully"
-    else:
-        grade, verdict = "E", "High-risk terms — strong caution advised"
+    grade, verdict = grade_for_score(score_int)
 
     high = sum(1 for c in clauses if c.get("risk_level") in ("HIGH", "CRITICAL"))
     if high:

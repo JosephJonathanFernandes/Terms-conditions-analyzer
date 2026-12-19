@@ -1,15 +1,16 @@
 """Analysis endpoints."""
 
+import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from app.api.deps import get_optional_user
 from app.config import settings
 from app.models.user import User
-from app.services import analysis_service
+from app.services import analysis_service, receipt_service
 
 router = APIRouter()
 
@@ -17,6 +18,10 @@ router = APIRouter()
 class AnalyzeRequest(BaseModel):
     document_id: int
     explanation_level: str = Field(default="standard", pattern="^(simple|standard|detailed)$")
+
+
+class VerifyReceiptRequest(BaseModel):
+    receipt: dict
 
 
 @router.post("/analyze", tags=["analysis"])
@@ -177,4 +182,58 @@ async def get_deadlines_ics(
         headers={
             "Content-Disposition": f'attachment; filename="clauseclear-deadlines-{analysis_id}.ics"'
         },
+    )
+
+
+@router.get("/analysis/{analysis_id}/lens", tags=["analysis"])
+async def get_lens(
+    analysis_id: int,
+    priorities: Optional[str] = Query(None, max_length=200),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Return the Decision Brief re-weighted around the selected priorities."""
+    selected = [part.strip() for part in (priorities or "").split(",") if part.strip()]
+    try:
+        return analysis_service.get_lens(
+            analysis_id,
+            priorities=selected or None,
+            owner_id=current_user.id if current_user else None,
+        )
+    except ValueError as exc:
+        message = str(exc)
+        status_code = 422 if message.startswith("Unknown priority") else 404
+        raise HTTPException(status_code=status_code, detail=message)
+
+
+@router.get("/analysis/{analysis_id}/receipt", tags=["analysis"])
+async def get_receipt(
+    analysis_id: int,
+    download: bool = Query(False),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """Issue a signed Terms Receipt recording what was analyzed."""
+    try:
+        receipt = analysis_service.get_receipt(
+            analysis_id,
+            owner_id=current_user.id if current_user else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    if download:
+        return Response(
+            content=json.dumps(receipt, indent=2, sort_keys=True),
+            media_type="application/json",
+            headers={
+                "Content-Disposition": f'attachment; filename="clauseclear-receipt-{analysis_id}.json"'
+            },
+        )
+    return receipt
+
+
+@router.post("/receipts/verify", tags=["analysis"])
+async def verify_receipt(payload: VerifyReceiptRequest):
+    """Verify a Terms Receipt's signature. No account required."""
+    return receipt_service.verify_receipt(
+        payload.receipt, secret=settings.secret_key
     )

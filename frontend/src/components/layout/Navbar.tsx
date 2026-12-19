@@ -201,6 +201,14 @@ export function Layout({ children }: PropsWithChildren) {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {children}
       </main>
+      <footer className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 pt-2 text-xs text-gray-500">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-gray-200 pt-4">
+          <span>ClauseClear — rule-based explanations, not legal advice.</span>
+          <Link to="/verify" className="font-medium text-blue-600 hover:underline">
+            Verify a Terms Receipt
+          </Link>
+        </div>
+      </footer>
     </div>
   );
 }

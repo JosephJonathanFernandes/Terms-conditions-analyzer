@@ -52,11 +52,23 @@ The brief is designed to answer three questions: *Is this okay? What should I wo
 
 1. **Grade and verdict** — a 0–100 score and letter grade derived from the clauses that were actually found. The grade is a reading aid, not a legal opinion.
 2. **What matters most** — up to five concerns, each with a quoted clause, a plain-English explanation, and a recommended action.
-3. **Your action plan** — concrete steps such as checking an arbitration opt-out window, saving the deletion instructions, or setting a renewal reminder. Check items off as you handle them; progress is saved on your device.
-4. **Dates and deadlines** — opt-out, renewal, cancellation, refund, retention, trial, and notice periods extracted from the text. Use **Add to calendar** to download them as an `.ics` file with reminders.
-5. **Money terms** — prices, fees, penalties, and percentages found near billing language.
-6. **Your data rights** — the rights described in the document and the privacy frameworks it appears to reference.
-7. **Questions worth asking** — copy them into an email if you need clarification from the company.
+3. **Risks that compound** — optional cross-clause warnings that only appear when clauses read together create a bigger problem (for example mandatory arbitration plus a liability cap). Each flag cites the clauses that triggered it so you can check the reasoning yourself.
+4. **Priority lens** — the same clause evidence re-weighted around what you care about: privacy, money, disputes, ownership, or exit. Toggle priorities on and off to see a score, status, and strongest clause for each. The document's overall grade is unchanged.
+5. **Your action plan** — concrete steps such as checking an arbitration opt-out window, saving the deletion instructions, or setting a renewal reminder. Check items off as you handle them; progress is saved on your device.
+6. **Dates and deadlines** — opt-out, renewal, cancellation, refund, retention, trial, and notice periods extracted from the text. Use **Add to calendar** to download them as an `.ics` file with reminders.
+7. **Money terms** — prices, fees, penalties, and percentages found near billing language.
+8. **Your data rights** — the rights described in the document and the privacy frameworks it appears to reference.
+9. **Questions worth asking** — copy them into an email if you need clarification from the company.
+10. **Terms Receipt** — download a signed JSON snapshot of this analysis and verify it later at **Verify a Terms Receipt** (also linked in the footer).
+
+## Save and Verify a Terms Receipt
+
+Use a Terms Receipt when you want a record of what the terms said when you reviewed them:
+
+1. In the Decision Brief, click **Download receipt (JSON)**.
+2. The file records the source, grade, score, clause count, top categories, a SHA-256 hash of the analyzed text, and an HMAC-SHA256 signature from the ClauseClear server that issued it.
+3. To check a receipt later, open **Verify a Terms Receipt** (footer link) or `/verify`, paste the JSON or load the file, and click **Verify receipt**. No account is needed.
+4. A verified receipt confirms the analysis summary was issued by this ClauseClear server and its signed fields have not been edited. It does not prove the underlying website never changed; it proves what was analyzed.
 
 ## Generate a Data-Rights Request
 
