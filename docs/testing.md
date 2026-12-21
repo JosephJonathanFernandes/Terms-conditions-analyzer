@@ -38,6 +38,9 @@ The suite currently contains **134 tests**.
 | `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership, SVG grade badge |
 | `test_watches.py` | Snapshot creation, unchanged/changed checks, event history, unread counts, ownership |
 | `test_watch_email.py` | Watch notification preference API, digest content, opted-in recipient filtering |
+| `test_ssrf.py` | SSRF URL validation: blocks localhost, private IPs, metadata endpoints, and bad schemes |
+| `test_file_validation.py` | File extension allowlist, magic-byte checks, and filename sanitization |
+| `test_retention_service.py` | Retention sweep deletes expired documents and respects dry runs |
 | `test_extension_manifest.py` | Manifest V3 references, extension files, deep-link autostart flag |
 
 ### Coverage target
@@ -52,6 +55,8 @@ The suite currently contains **134 tests**.
 cd frontend
 npm test
 ```
+
+The suite currently contains **29 tests**.
 
 ### Test files
 
@@ -105,6 +110,7 @@ npm run test:e2e
 ```bash
 npm run test:e2e -- --project=chromium
 npm run test:e2e -- --project=mobile
+npm run test:e2e -- --project=firefox
 ```
 
 ### UI mode
