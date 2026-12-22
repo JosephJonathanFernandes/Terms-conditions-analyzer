@@ -99,14 +99,14 @@ async def get_brief(
 @router.get("/analysis/{analysis_id}/rights-letter", tags=["analysis"])
 async def get_rights_letter(
     analysis_id: int,
-    framework: str = Query("gdpr", pattern="^(gdpr|ccpa)$"),
+    framework: str = Query("gdpr", pattern="^(gdpr|ccpa|lgpd|pipeda)$"),
     name: Optional[str] = Query(None, max_length=200),
     email: Optional[str] = Query(None, max_length=320),
     company: Optional[str] = Query(None, max_length=200),
     download: bool = Query(False),
     current_user: Optional[User] = Depends(get_optional_user),
 ):
-    """Generate a ready-to-send GDPR or CCPA/CPRA data rights request."""
+    """Generate a ready-to-send GDPR, CCPA/CPRA, LGPD, or PIPEDA data rights request."""
     try:
         letter = analysis_service.get_rights_letter(
             analysis_id,

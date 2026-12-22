@@ -86,9 +86,15 @@
 - Public `/verify` page with paste/load-file verification and a footer link; receipt download and priority lens integrated into the owner's Decision Brief
 - 134 backend pytest tests, 29 frontend Vitest tests, 7 Chromium E2E tests
 
-## Phase 12: Future Enhancements (Backlog)
+## Phase 12: LGPD and PIPEDA Rights Letters — Complete
+- LGPD (Brazil) and PIPEDA (Canada) data-rights request templates alongside GDPR and CCPA/CPRA (`GET /api/analysis/{id}/rights-letter?framework=lgpd|pipeda`)
+- LGPD letters cite Article 18 rights, address the controller's data protection officer (encarregado), state the Article 19 15-day confirmation/access window, and point to ANPD
+- PIPEDA letters cite Principle 4.9 access and correction rights, address the Privacy Officer, state the subsection 8(3) 30-day window and 8(4) extension rules, and point to the Office of the Privacy Commissioner of Canada
+- Decision Brief rights detection adds LGPD/PIPEDA-specific rights; the letter dialog offers all four frameworks and defaults to the first one detected
+- 136 backend pytest tests, 30 frontend Vitest tests, 7 Chromium E2E tests
+
+## Phase 13: Future Enhancements (Backlog)
 - Multi-worker Redis-backed rate limiting
-- Multi-language support and additional rights frameworks (LGPD, PIPEDA letters)
 - Push notifications or a hosted digest scheduler for watch changes
 - Browser extension packaging for Chrome Web Store and Edge Add-ons
 - OCR language packs (non-English scanned PDFs)

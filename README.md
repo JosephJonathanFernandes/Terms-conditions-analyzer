@@ -5,14 +5,14 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 134 backend + 29 frontend](https://img.shields.io/badge/tests-163-green.svg)](./backend/tests/)
+[![Tests: 136 backend + 30 frontend](https://img.shields.io/badge/tests-166-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
 
 **ClauseClear** helps ordinary people understand what they are agreeing to — and what to do about it. It extracts Terms & Conditions from a URL, PDF, DOCX, or pasted text; detects 21 legal clause categories; assigns explainable risk levels (LOW/MEDIUM/HIGH/CRITICAL); and turns the result into a **Decision Brief**: a transparent grade, the clauses that matter most, a checked-off action plan, deadlines, money terms, and the data rights you can exercise.
 
-It also flags **compound risks** when clauses read together create a bigger problem, re-weights the same evidence through a personal **priority lens**, and issues **verifiable Terms Receipts** that anyone can check later. It compares two policy versions clause-by-clause, generates GDPR/CCPA rights requests and negotiation letters, exports deadlines to your calendar, shares read-only briefs with a revocable link and embeddable grade badge, and watches a terms page for future changes — with optional email digests and a one-click browser extension.
+It also flags **compound risks** when clauses read together create a bigger problem, re-weights the same evidence through a personal **priority lens**, and issues **verifiable Terms Receipts** that anyone can check later. It compares two policy versions clause-by-clause, generates GDPR, CCPA/CPRA, LGPD, and PIPEDA rights requests and negotiation letters, exports deadlines to your calendar, shares read-only briefs with a revocable link and embeddable grade badge, and watches a terms page for future changes — with optional email digests and a one-click browser extension.
 
 > ⚠️ **Not legal advice.** ClauseClear provides informational explanations only. Consult a qualified attorney for legal interpretation.
 
@@ -41,7 +41,7 @@ It also flags **compound risks** when clauses read together create a bigger prob
 | **🧩 Browser Extension** | Chrome/Edge Manifest V3 extension: analyze the current page in one click, scan for legal links, and use a right-click menu |
 | **🔗 Share Links** | Create expiring, revocable, read-only brief links. Recipients need no account |
 | **🏅 Embeddable Grade Badge** | Copy a Markdown embed for a self-contained SVG grade badge on any shared report |
-| **✉️ Data Rights Letters** | Generate ready-to-send GDPR or CCPA/CPRA access, correction, deletion, and opt-out requests pre-filled with the clauses found |
+| **✉️ Data Rights Letters** | Generate ready-to-send GDPR, CCPA/CPRA, LGPD, or PIPEDA access, correction, deletion, and opt-out requests pre-filled with the clauses found |
 | **🤝 Negotiation Letters** | Ask the company to change its riskiest clauses, with concrete category-specific asks and quoted evidence |
 | **🗓️ Calendar Export** | Download detected deadlines as an `.ics` file with automatic reminders |
 | **📥 Export** | Download the Decision Brief and evidence table as PDF, JSON, or TXT |
@@ -196,14 +196,14 @@ Email digests are opt-in per account (toggle on the Watchlist page) and require 
 
 ## 🧪 Testing
 
-### Backend (134 tests)
+### Backend (136 tests)
 
 ```powershell
 cd backend
 python -m pytest tests/ -q
 ```
 
-### Frontend (29 tests)
+### Frontend (30 tests)
 
 ```powershell
 cd frontend

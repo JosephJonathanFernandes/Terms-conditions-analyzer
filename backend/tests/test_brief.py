@@ -107,6 +107,49 @@ def test_rights_letter_gdpr_and_ccpa(client, clean_db):
     assert bad.status_code == 422
 
 
+def test_rights_letter_lgpd_and_pipeda(client, clean_db):
+    headers = _register(client)
+    _, analysis = _analyze(client, headers=headers)
+    url = f"/api/analysis/{analysis['id']}/rights-letter"
+
+    lgpd = client.get(f"{url}?framework=lgpd&name=Ada&email=ada@example.com", headers=headers)
+    assert lgpd.status_code == 200, lgpd.text
+    lgpd_body = lgpd.json()
+    assert lgpd_body["framework"] == "lgpd"
+    assert "LGPD" in lgpd_body["subject"]
+    assert "Article 18" in lgpd_body["body"]
+    assert "15 days" in lgpd_body["body"]
+    assert "ANPD" in lgpd_body["body"]
+    assert lgpd_body["filename"] == f"clauseclear-lgpd-request-{analysis['id']}.txt"
+
+    pipeda = client.get(f"{url}?framework=pipeda&name=Ada", headers=headers)
+    assert pipeda.status_code == 200, pipeda.text
+    pipeda_body = pipeda.json()
+    assert pipeda_body["framework"] == "pipeda"
+    assert "PIPEDA" in pipeda_body["subject"]
+    assert "Principle 4.9" in pipeda_body["body"]
+    assert "30 days" in pipeda_body["body"]
+    assert "Privacy Commissioner of Canada" in pipeda_body["body"]
+    assert pipeda_body["filename"] == f"clauseclear-pipeda-request-{analysis['id']}.txt"
+
+
+def test_brief_detects_lgpd_and_pipeda_frameworks(client, clean_db):
+    text = """
+We collect personal information such as your name and email address.
+
+This policy is intended to comply with Brazil's LGPD and Canada's PIPEDA.
+"""
+    _, analysis = _analyze(client, text=text)
+    res = client.get(f"/api/analysis/{analysis['id']}/brief")
+    assert res.status_code == 200, res.text
+    rights = res.json()["rights"]
+    assert {"lgpd", "pipeda"}.issubset(set(rights["frameworks"]))
+
+    rights_text = " ".join(item["right"] for item in rights["items"])
+    assert "Revoke consent" in rights_text
+    assert "Withdraw consent" in rights_text
+
+
 def test_brief_contact_negotiation_letter_and_calendar(client, clean_db):
     headers = _register(client)
     text = BRIEF_TEXT + (

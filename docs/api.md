@@ -260,9 +260,9 @@ Returns `{ "valid": true | false, "reason": "..." }`, plus `issued_at`, `analysi
 
 `GET /api/analysis/{id}/rights-letter`
 
-Query params: `framework=gdpr|ccpa`, optional `name`, `email`, `company`, `download=true`.
+Query params: `framework=gdpr|ccpa|lgpd|pipeda`, optional `name`, `email`, `company`, `download=true`.
 
-Returns a ready-to-send data-rights request whose subject and body reference the detected clauses and the correct statutory response window. With `download=true` the response is a `text/plain` attachment. The letter is a template, not legal advice.
+Returns a ready-to-send data-rights request whose subject and body reference the detected clauses and the correct statutory response window: one month for GDPR, 45 days for CCPA/CPRA, 15 days for LGPD confirmation/access under Article 19, and 30 days for PIPEDA under subsection 8(3) with a possible 30-day extension. LGPD requests address the controller's data protection officer (encarregado) and ANPD; PIPEDA requests address the Privacy Officer and the Office of the Privacy Commissioner of Canada. With `download=true` the response is a `text/plain` attachment. The letter is a template, not legal advice.
 
 `GET /api/analysis/{id}/negotiation-letter`
 

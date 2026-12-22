@@ -253,6 +253,28 @@ describe("DecisionBrief", () => {
     expect(screen.getByRole("link", { name: /verify a receipt/i })).toBeInTheDocument();
   });
 
+  it("offers all four rights frameworks and defaults to the detected one", async () => {
+    render(
+      <MemoryRouter>
+        <DecisionBrief
+          brief={{ ...brief, rights: { ...brief.rights, frameworks: ["lgpd"] } }}
+          editable
+        />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /generate a rights request/i }));
+    const select = screen.getByLabelText("Framework") as HTMLSelectElement;
+    expect(Array.from(select.options).map((option) => option.textContent)).toEqual([
+      "GDPR (EU / UK)",
+      "CCPA / CPRA (California)",
+      "LGPD (Brazil)",
+      "PIPEDA (Canada)",
+    ]);
+    expect(select.value).toBe("lgpd");
+    await screen.findByText("Disputes & liability is your weakest area at 58/100.");
+  });
+
   it("persists checked actions on the device", async () => {
     render(
       <MemoryRouter>

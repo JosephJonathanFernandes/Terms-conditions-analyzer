@@ -26,7 +26,7 @@ Run from the named directory. On Windows use PowerShell; if npm output is swallo
 
 ```powershell
 # Backend (cd backend)
-python -m pytest tests/ -q                 # 134 tests
+python -m pytest tests/ -q                 # 136 tests
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 python -m alembic upgrade head
 python -m alembic revision --autogenerate -m "add x"
@@ -35,7 +35,7 @@ python -m scripts.retention_sweep --dry-run
 
 # Frontend (cd frontend)
 npm run dev
-npm test                                   # Vitest, 29 tests
+npm test                                   # Vitest, 30 tests
 npx tsc --noEmit
 npm run lint                               # oxlint
 npm run build

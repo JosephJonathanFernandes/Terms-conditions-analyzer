@@ -11,7 +11,7 @@ ClauseClear helps you understand Terms & Conditions, Privacy Policies, and other
 5. **Answers your questions** about the document with cited sources
 6. **Summarizes** everything as a Decision Brief with a grade, action plan, deadlines, and money terms
 7. **Compares** two versions of a document to show exactly what changed
-8. **Generates** a GDPR or CCPA/CPRA data-rights request letter
+8. **Generates** a GDPR, CCPA/CPRA, LGPD, or PIPEDA data-rights request letter
 9. **Shares** a read-only brief with a revocable link
 10. **Watches** a terms page and alerts you when it changes
 
@@ -72,13 +72,13 @@ Use a Terms Receipt when you want a record of what the terms said when you revie
 
 ## Generate a Data-Rights Request
 
-If the document references GDPR or CCPA/CPRA, the brief offers **Generate a rights request**:
+If the document references a privacy framework, or describes data rights, the brief offers **Generate a rights request**:
 
-1. Choose GDPR (EU/UK) or CCPA/CPRA (California).
+1. Choose GDPR (EU/UK), CCPA/CPRA (California), LGPD (Brazil), or PIPEDA (Canada). The dialog defaults to the first framework detected in the document.
 2. Optionally add your name, email, and the company name (otherwise they become placeholders).
 3. Download the letter, review it, and send it through the company's privacy contact or email.
 
-The letter cites the clauses ClauseClear found, requests access, correction, deletion, portability, and opt-out where applicable, and states the statutory response window. It is a template — review it before sending.
+The letter cites the clauses ClauseClear found, requests access, correction, deletion, portability, and opt-out where applicable, and states the statutory response window: one month for GDPR, 45 days for CCPA/CPRA, 15 days for LGPD confirmation and access, and 30 days for PIPEDA (with a possible 30-day extension notice). LGPD letters address the data protection officer (encarregado) and ANPD; PIPEDA letters address the Privacy Officer and the Office of the Privacy Commissioner of Canada. The templates are in English; translate the letter if you prefer to send it in Portuguese or French. It is a template — review it before sending.
 
 ## Ask the Company to Change Its Terms
 

@@ -9,6 +9,7 @@ import type {
   OAuthProvider,
   DecisionBrief,
   PriorityLens,
+  RightsFramework,
   ReceiptVerification,
   ShareLink,
   SharedReport,
@@ -197,7 +198,7 @@ export const api = {
     return res;
   },
 
-  rightsLetter: (analysisId: number, framework: "gdpr" | "ccpa", details?: { name?: string; email?: string; company?: string }) => {
+  rightsLetter: (analysisId: number, framework: RightsFramework, details?: { name?: string; email?: string; company?: string }) => {
     const qs = new URLSearchParams({ framework });
     if (details?.name) qs.set("name", details.name);
     if (details?.email) qs.set("email", details.email);
@@ -209,7 +210,7 @@ export const api = {
 
   downloadRightsLetter: async (
     analysisId: number,
-    framework: "gdpr" | "ccpa",
+    framework: RightsFramework,
     details?: { name?: string; email?: string; company?: string }
   ) => {
     const token = getAuthToken();

@@ -370,7 +370,7 @@ def get_rights_letter(
     email: Optional[str] = None,
     company: Optional[str] = None,
 ) -> dict:
-    """Generate a GDPR or CCPA rights request letter for an analysis."""
+    """Generate a GDPR, CCPA/CPRA, LGPD, or PIPEDA rights request letter for an analysis."""
     brief = get_brief(analysis_id, owner_id=owner_id)
     return build_rights_letter(
         brief,

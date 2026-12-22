@@ -14,7 +14,7 @@ cd backend
 python -m pytest tests/ -q
 ```
 
-Expected baseline: 134 passed.
+Expected baseline: 136 passed.
 
 ## 2. Frontend static checks
 
@@ -26,7 +26,7 @@ npm run lint
 npm run build
 ```
 
-Expected baseline: 29 passed, 0 lint errors.
+Expected baseline: 30 passed, 0 lint errors.
 
 ## 3. End-to-end
 

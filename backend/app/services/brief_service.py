@@ -571,6 +571,14 @@ def _rights_summary(clauses: List[dict], full_text: str) -> dict:
         items.append({"right": "Non-discrimination for exercising privacy rights", "basis": "CCPA/CPRA applies", "clause_category": None})
     if "gdpr" in frameworks:
         items.append({"right": "Data portability", "basis": "GDPR applies", "clause_category": None})
+    if "lgpd" in frameworks:
+        items.append({"right": "Request portability to another provider", "basis": "LGPD Article 18 applies", "clause_category": None})
+        items.append({"right": "Revoke consent and request deletion of consent-based data", "basis": "LGPD Article 18 applies", "clause_category": None})
+        items.append({"right": "Learn which public and private entities received your data", "basis": "LGPD Article 18 applies", "clause_category": None})
+    if "pipeda" in frameworks:
+        items.append({"right": "Access your personal information and ask how it was used or disclosed", "basis": "PIPEDA Principle 4.9 applies", "clause_category": None})
+        items.append({"right": "Withdraw consent, subject to legal or contractual restrictions", "basis": "PIPEDA Principle 4.3.8 applies", "clause_category": None})
+        items.append({"right": "Have an unresolved correction challenge recorded", "basis": "PIPEDA Principle 4.9.6 applies", "clause_category": None})
 
     notes = (
         "These are rights described in the document or commonly available under the "
@@ -714,10 +722,10 @@ def build_rights_letter(
     email: Optional[str] = None,
     company: Optional[str] = None,
 ) -> dict:
-    """Generate a ready-to-send GDPR or CCPA/CPRA rights request letter."""
+    """Generate a ready-to-send GDPR, CCPA/CPRA, LGPD, or PIPEDA rights request letter."""
     framework = (framework or "gdpr").lower()
-    if framework not in ("gdpr", "ccpa"):
-        raise ValueError("Unsupported framework. Choose gdpr or ccpa.")
+    if framework not in ("gdpr", "ccpa", "lgpd", "pipeda"):
+        raise ValueError("Unsupported framework. Choose gdpr, ccpa, lgpd, or pipeda.")
 
     document = brief.get("document") or {}
     contact = brief.get("contact") or {}
@@ -768,7 +776,7 @@ If you cannot fulfil part of this request, please explain the legal basis for re
 Sincerely,
 {requester}
 """
-    else:
+    elif framework == "ccpa":
         subject = f"CCPA/CPRA privacy request — know, delete, and opt out ({doc_name})"
         to_line = f"{subject_company} — Privacy Team"
         if privacy_email:
@@ -800,6 +808,67 @@ I also request:
 Please do not discriminate against me for exercising these rights. You may verify my identity, but please use the least intrusive method available.
 
 Please respond within 45 days as required by the CCPA, or notify me if an extension is permitted.
+
+Sincerely,
+{requester}
+"""
+    elif framework == "lgpd":
+        subject = f"LGPD data subject request — confirmation, access, correction, and deletion ({doc_name})"
+        to_line = f"{subject_company} — Privacy Team / Data Protection Officer (Encarregado)"
+        if privacy_email:
+            to_line = f"{to_line} ({privacy_email})"
+        body = f"""To: {to_line}
+
+From: {requester} <{requester_email}>
+Date: {datetime.now(timezone.utc).date().isoformat()}
+Subject: {subject}
+
+I am writing to exercise my rights as a data subject under Brazil's Lei Geral de Proteção de Dados Pessoais (LGPD), Law No. 13.709/2018, including Article 18.
+
+I have reviewed {doc_name}{f' at {source_url}' if source_url else ''}. The analysis identified clauses concerning: {detected or 'personal data handling'}.
+
+Please provide:
+1. Confirmation of whether you process my personal data.
+2. Access to the personal data you hold about me.
+3. Correction of incomplete, inaccurate, or outdated data.
+4. Anonymization, blocking, or deletion of unnecessary, excessive, or non-compliant data.
+5. Information about the public and private entities with which you have shared my data.
+6. Information about my ability to refuse consent and the consequences of doing so.
+7. Portability of my data to another service provider, upon my express request and subject to trade and industrial secrets.
+8. Deletion of personal data processed on the basis of my consent, subject to the retention exceptions in Article 16.
+
+I revoke any consent I previously gave to non-essential processing and marketing. Please also confirm the identity and contact details of your data protection officer (encarregado).
+
+Please provide confirmation and access within 15 days of receiving this request, as required by Article 19. Please tell me the expected timeline for the remaining requests. If you cannot fulfil part of this request, please explain the legal basis for refusal and how I can complain to the Autoridade Nacional de Proteção de Dados (ANPD).
+
+Sincerely,
+{requester}
+"""
+    else:
+        subject = f"PIPEDA access and correction request ({doc_name})"
+        to_line = f"{subject_company} — Privacy Officer"
+        if privacy_email:
+            to_line = f"{to_line} ({privacy_email})"
+        body = f"""To: {to_line}
+
+From: {requester} <{requester_email}>
+Date: {datetime.now(timezone.utc).date().isoformat()}
+Subject: {subject}
+
+I am writing to exercise my rights under Canada's Personal Information Protection and Electronic Documents Act (PIPEDA), including the individual access right in Principle 4.9 of Schedule 1 and the time limits in section 8.
+
+I have reviewed {doc_name}{f' at {source_url}' if source_url else ''}. The analysis identified clauses concerning: {detected or 'personal information handling'}.
+
+Please provide:
+1. A copy of the personal information you hold about me, and an explanation of how it has been used and disclosed, including the categories of recipients.
+2. The source of the information, if it was not collected directly from me.
+3. Correction or amendment of any inaccurate or incomplete personal information, and notice of the correction to third parties who received it where appropriate.
+4. Confirmation of whether my consent can be withdrawn, and the effect of withdrawal.
+5. Your privacy officer's contact details and your organization's process for privacy complaints.
+
+Please respond within 30 days of receiving this request, as required by subsection 8(3). If you extend the time limit, please send me notice within 30 days as required by subsection 8(4), explaining the new time limit, the reasons, and my right to complain to the Commissioner about the extension. If you charge a fee, please provide an estimate before processing the request.
+
+If you refuse any part of this request, please explain the reasons in writing and how I can complain to the Office of the Privacy Commissioner of Canada.
 
 Sincerely,
 {requester}

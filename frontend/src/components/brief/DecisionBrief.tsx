@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import type { DecisionBrief as Brief } from "@/types";
+import type { DecisionBrief as Brief, RightsFramework } from "@/types";
 import { riskColor } from "@/utils/format";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -46,6 +46,17 @@ const PRIORITY_LABELS: Record<string, string> = {
   good_to_know: "Good to know",
 };
 
+const RIGHTS_FRAMEWORKS: Array<{ value: RightsFramework; label: string }> = [
+  { value: "gdpr", label: "GDPR (EU / UK)" },
+  { value: "ccpa", label: "CCPA / CPRA (California)" },
+  { value: "lgpd", label: "LGPD (Brazil)" },
+  { value: "pipeda", label: "PIPEDA (Canada)" },
+];
+
+function defaultRightsFramework(frameworks: string[]): RightsFramework {
+  return RIGHTS_FRAMEWORKS.find(({ value }) => frameworks.includes(value))?.value ?? "gdpr";
+}
+
 export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Props) {
   const storageKey = `clauseclear.actions.${brief.analysis_id}`;
   const [completed, setCompleted] = useState<string[]>(() => {
@@ -57,8 +68,8 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
     }
   });
   const [letterMode, setLetterMode] = useState<"rights" | "negotiation" | null>(null);
-  const [letterFramework, setLetterFramework] = useState<"gdpr" | "ccpa">(
-    brief.rights.frameworks.includes("ccpa") ? "ccpa" : "gdpr"
+  const [letterFramework, setLetterFramework] = useState<RightsFramework>(() =>
+    defaultRightsFramework(brief.rights.frameworks)
   );
   const [letterName, setLetterName] = useState("");
   const [letterEmail, setLetterEmail] = useState("");
@@ -655,30 +666,42 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
         <div className="mt-4 space-y-3">
           {letterMode !== "negotiation" && (
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Framework</label>
+              <label htmlFor="rights-framework" className="mb-1 block text-sm font-medium text-gray-700">
+                Framework
+              </label>
               <select
+                id="rights-framework"
                 className="input"
                 value={letterFramework}
-                onChange={(e) => setLetterFramework(e.target.value as "gdpr" | "ccpa")}
+                onChange={(e) => setLetterFramework(e.target.value as RightsFramework)}
               >
-                <option value="gdpr">GDPR (EU / UK)</option>
-                <option value="ccpa">CCPA / CPRA (California)</option>
+                {RIGHTS_FRAMEWORKS.map((framework) => (
+                  <option key={framework.value} value={framework.value}>
+                    {framework.label}
+                  </option>
+                ))}
               </select>
             </div>
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Your name (optional)</label>
-              <input className="input" value={letterName} onChange={(e) => setLetterName(e.target.value)} placeholder="[Your full name]" />
+              <label htmlFor="rights-name" className="mb-1 block text-sm font-medium text-gray-700">
+                Your name (optional)
+              </label>
+              <input id="rights-name" className="input" value={letterName} onChange={(e) => setLetterName(e.target.value)} placeholder="[Your full name]" />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-gray-700">Your email (optional)</label>
-              <input className="input" type="email" value={letterEmail} onChange={(e) => setLetterEmail(e.target.value)} placeholder="[Your email address]" />
+              <label htmlFor="rights-email" className="mb-1 block text-sm font-medium text-gray-700">
+                Your email (optional)
+              </label>
+              <input id="rights-email" className="input" type="email" value={letterEmail} onChange={(e) => setLetterEmail(e.target.value)} placeholder="[Your email address]" />
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Company name (optional)</label>
-            <input className="input" value={letterCompany} onChange={(e) => setLetterCompany(e.target.value)} placeholder="Detected from the source URL" />
+            <label htmlFor="rights-company" className="mb-1 block text-sm font-medium text-gray-700">
+              Company name (optional)
+            </label>
+            <input id="rights-company" className="input" value={letterCompany} onChange={(e) => setLetterCompany(e.target.value)} placeholder="Detected from the source URL" />
           </div>
         </div>
         <div className="mt-5 flex justify-end gap-2">

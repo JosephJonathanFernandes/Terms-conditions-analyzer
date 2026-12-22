@@ -264,6 +264,8 @@ export interface ReceiptVerification {
   document_sha256?: string;
 }
 
+export type RightsFramework = "gdpr" | "ccpa" | "lgpd" | "pipeda";
+
 export interface DecisionBrief {
   analysis_id: number;
   document: {
