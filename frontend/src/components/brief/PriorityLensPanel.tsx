@@ -13,6 +13,13 @@ const PRIORITY_OPTIONS: Array<{ id: LensPriority; label: string }> = [
   { id: "exit", label: "Exit & changes" },
 ];
 
+const ALL_PRIORITIES: LensPriority[] = PRIORITY_OPTIONS.map((option) => option.id);
+
+function initialSelection(defaults?: LensPriority[]): LensPriority[] {
+  const valid = ALL_PRIORITIES.filter((id) => defaults?.includes(id));
+  return valid.length > 0 ? valid : [...ALL_PRIORITIES];
+}
+
 const STATUS_STYLES: Record<string, string> = {
   clear: "border-green-200 bg-green-50 text-green-700",
   watch: "border-amber-200 bg-amber-50 text-amber-700",
@@ -22,11 +29,12 @@ const STATUS_STYLES: Record<string, string> = {
 interface Props {
   analysisId: number;
   editable?: boolean;
+  defaultPriorities?: LensPriority[];
 }
 
-export function PriorityLensPanel({ analysisId, editable = false }: Props) {
+export function PriorityLensPanel({ analysisId, editable = false, defaultPriorities }: Props) {
   const [selected, setSelected] = useState<LensPriority[]>(() =>
-    PRIORITY_OPTIONS.map((option) => option.id)
+    initialSelection(defaultPriorities)
   );
   const [lens, setLens] = useState<PriorityLens | null>(null);
   const [loading, setLoading] = useState(true);
@@ -57,11 +65,9 @@ export function PriorityLensPanel({ analysisId, editable = false }: Props) {
     setSelected((current) => {
       if (current.includes(id)) {
         if (current.length === 1) return current;
-        return current.filter((item) => item !== id);
+        return ALL_PRIORITIES.filter((item) => item !== id && current.includes(item));
       }
-      return PRIORITY_OPTIONS.map((option) => option.id).filter(
-        (option) => option === id || current.includes(option)
-      );
+      return ALL_PRIORITIES.filter((item) => item === id || current.includes(item));
     });
     setLoading(true);
     setError(null);

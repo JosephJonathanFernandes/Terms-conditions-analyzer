@@ -34,6 +34,7 @@ def pytest_configure(config):
     from app.models.user import User  # noqa: F401
     from app.models.share import AnalysisShare  # noqa: F401
     from app.models.watch import WatchedDocument, WatchEvent  # noqa: F401
+    from app.models.preference import ReportPreference  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 
@@ -59,10 +60,12 @@ def clean_db(client):
     from app.models.user import User
     from app.models.share import AnalysisShare
     from app.models.watch import WatchedDocument, WatchEvent
+    from app.models.preference import ReportPreference
 
     db = SessionLocal()
     try:
         # Child rows first to satisfy foreign keys.
+        db.query(ReportPreference).delete()
         db.query(WatchEvent).delete()
         db.query(WatchedDocument).delete()
         db.query(AnalysisShare).delete()

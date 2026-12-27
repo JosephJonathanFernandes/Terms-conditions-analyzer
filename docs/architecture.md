@@ -63,16 +63,16 @@ ClauseClear is a full-stack web application that helps ordinary users understand
 ## 4. Layer Responsibilities
 
 ### Frontend (React + TypeScript + Vite + Tailwind)
-- Pages: Landing, Results Dashboard (Decision Brief + evidence), Ask Your Terms (Q&A), Compare Documents, History, Documents, Clause Detail, Watchlist, Shared Report, Auth, Receipt Verification (`/verify`)
+- Pages: Landing, Results Dashboard (Decision Brief + evidence), Ask Your Terms (Q&A), Compare Documents, History, Documents, Clause Detail, Watchlist, Preferences (`/preferences`), Shared Report, Auth, Receipt Verification (`/verify`)
 - State management: React Query (server state), React hooks (local state); action-checklist progress stored per analysis in `localStorage`
 - UI: Tailwind CSS, Lucide icons, Recharts charts, Sonner toasts, Framer Motion
 - Accessibility: ARIA labels, focus management, prefers-reduced-motion
 
 ### Backend (FastAPI + Python)
-- `api/` — route handlers (auth, ingestion, analysis, chat, comparison, history, documents, report, shares, watches, health)
-- `services/` — business logic (ingestion, extraction, clause_detection, risk_engine, simplification, llm_provider, rag, comparison, brief, pattern, lens, receipt, share, watch, export, report, retention, auth, email, badge, metrics)
+- `api/` — route handlers (auth, ingestion, analysis, chat, comparison, history, documents, report, preferences, shares, watches, health)
+- `services/` — business logic (ingestion, extraction, clause_detection, risk_engine, simplification, llm_provider, rag, comparison, brief, pattern, lens, receipt, share, watch, export, report, retention, auth, email, badge, preference, metrics)
 - `middleware/` — error handling, rate limiting
-- `models/` — SQLAlchemy models (user, document, clause, analysis, share, watch)
+- `models/` — SQLAlchemy models (user, document, clause, analysis, share, watch, preference)
 - `schemas/` — Pydantic request/response schemas
 - `database/` — SQLite engine/session, PostgreSQL-swappable
 - `security/` — SSRF guard, file validation, filename sanitization, HTML sanitization
@@ -106,6 +106,7 @@ ClauseClear is a full-stack web application that helps ordinary users understand
 - **AnalysisShare**: id, analysis_id, created_by, token, created_at, expires_at, revoked_at, view_count, last_viewed_at
 - **WatchedDocument**: id, owner_id, url, label, check_interval_days, is_active, last_document_id, last_analysis_id, last_content_hash, last_checked_at, last_change_at, last_status, last_error, timestamps
 - **WatchEvent**: id, watch_id, document_id, analysis_id, previous_analysis_id, change_type, summary, diff_json, seen, created_at
+- **ReportPreference**: id, user_id, default_format, rights_framework, lens_priorities, updated_at
 
 ## 6. AI Provider Abstraction
 
@@ -127,9 +128,9 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 
 ## 8. Testing
 
-- Backend: pytest (136 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, compound patterns, priority lens, receipts, comparison, shares, watches, retention, and extension manifest)
-- Frontend: Vitest + React Testing Library (30 tests)
-- E2E: Playwright (7 Chromium tests: ingestion, history, compare, accessibility, receipts and priority lens)
+- Backend: pytest (142 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, compound patterns, priority lens, receipts, comparison, shares, watches, preferences, retention, and extension manifest)
+- Frontend: Vitest + React Testing Library (37 tests)
+- E2E: Playwright (8 Chromium tests: ingestion, history, compare, accessibility, receipts and priority lens, saved report preferences)
 - Migrations: Alembic revisions are verified locally with upgrade/downgrade round-trips. CI runs backend pytest, frontend `tsc --noEmit` + tests + build, and Chromium E2E; it does not run Alembic or `npm run lint`.
 
 ## 9. Phased Roadmap
@@ -148,4 +149,5 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 | 10 | Adoption, Follow-through, and Action (browser extension, embeddable badge, calendar export, watch email digests, negotiation letters) | Complete |
 | 11 | Compound Risks, Priority Lens, and Terms Receipts | Complete |
 | 12 | LGPD and PIPEDA rights letters | Complete |
-| 13 | Future Enhancements (backlog) | Backlog |
+| 13 | Saved report preferences | Complete |
+| 14 | Future Enhancements (backlog) | Backlog |

@@ -42,6 +42,9 @@ export function Navbar() {
   }, [user]);
 
   const watchBadge = user ? unreadWatches : 0;
+  const visibleNavItems = user
+    ? [...navItems, { label: "Preferences", href: "/preferences" }]
+    : navItems;
 
   const handleLogout = async () => {
     setMobileMenuOpen(false);
@@ -60,7 +63,7 @@ export function Navbar() {
           </div>
 
           <div className="hidden md:flex items-center gap-6">
-            {navItems.map((item) => (
+            {visibleNavItems.map((item) => (
               <NavLink
                 key={item.label}
                 to={item.href}
@@ -139,7 +142,7 @@ export function Navbar() {
           </button>
         </div>
         <div className="py-4 space-y-1">
-          {navItems.map((item) => (
+          {visibleNavItems.map((item) => (
             <NavLink
               key={item.label}
               to={item.href}

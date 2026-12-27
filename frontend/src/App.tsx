@@ -58,6 +58,9 @@ const WatchlistPage = React.lazy(
 const VerifyReceiptPage = React.lazy(
   () => import("@/pages/VerifyReceiptPage").then((mod) => ({ default: mod.VerifyReceiptPage }))
 );
+const PreferencesPage = React.lazy(
+  () => import("@/pages/PreferencesPage").then((mod) => ({ default: mod.PreferencesPage }))
+);
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -137,6 +140,14 @@ function AppWithProviders() {
                   element={
                     <RequireAuth>
                       <WatchlistPage />
+                    </RequireAuth>
+                  }
+                />
+                <Route
+                  path="/preferences"
+                  element={
+                    <RequireAuth>
+                      <PreferencesPage />
                     </RequireAuth>
                   }
                 />

@@ -74,7 +74,7 @@ Use a Terms Receipt when you want a record of what the terms said when you revie
 
 If the document references a privacy framework, or describes data rights, the brief offers **Generate a rights request**:
 
-1. Choose GDPR (EU/UK), CCPA/CPRA (California), LGPD (Brazil), or PIPEDA (Canada). The dialog defaults to the first framework detected in the document.
+1. Choose GDPR (EU/UK), CCPA/CPRA (California), LGPD (Brazil), or PIPEDA (Canada). The dialog defaults to the first framework detected in the document, or your saved default framework from **Preferences** if you set one.
 2. Optionally add your name, email, and the company name (otherwise they become placeholders).
 3. Download the letter, review it, and send it through the company's privacy contact or email.
 
@@ -160,6 +160,18 @@ Download the Decision Brief as PDF, TXT, or JSON. Exports include:
 - Questions to ask, data rights, and positives
 - The full evidence table of detected clauses
 - The disclaimer (not legal advice)
+
+Signed-in users can pick PDF, TXT, or JSON as the default export format in **Preferences**.
+
+## Save Report Preferences
+
+Signed-in users can save defaults that apply whenever they review or export a Decision Brief. Open **Preferences** in the navigation bar (or go to `/preferences`):
+
+- **Default export format**: choose PDF, TXT, or JSON. The Results dashboard download button shows and downloads that format (for example **Download TXT**). Signed-out visitors always get PDF.
+- **Default rights framework**: choose GDPR, CCPA/CPRA, LGPD, or PIPEDA to pre-select that framework in the **Generate a rights request** dialog. Keep **Auto-detect from the document** to use the first framework detected in the document. Picking another framework in the dialog still works for that letter.
+- **Default priority lens**: choose the priorities that should start selected in the Priority lens. At least one stays selected. Toggling other priorities on the brief still works without changing your saved defaults.
+
+Click **Save preferences** to store them to your account. Preferences only choose defaults: they do not change the deterministic grade, ranked concerns, or lens scores. Read-only shared briefs never load them.
 
 ## Accounts & Sign-in
 

@@ -16,7 +16,7 @@ cd backend
 python -m pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-The suite currently contains **136 tests**.
+The suite currently contains **142 tests**.
 
 | File | What it tests |
 |------|---------------|
@@ -38,6 +38,7 @@ The suite currently contains **136 tests**.
 | `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership, SVG grade badge |
 | `test_watches.py` | Snapshot creation, unchanged/changed checks, event history, unread counts, ownership |
 | `test_watch_email.py` | Watch notification preference API, digest content, opted-in recipient filtering |
+| `test_preferences.py` | Saved report preferences: defaults, persistence, priority normalization, validation, per-user scoping |
 | `test_ssrf.py` | SSRF URL validation: blocks localhost, private IPs, metadata endpoints, and bad schemes |
 | `test_file_validation.py` | File extension allowlist, magic-byte checks, and filename sanitization |
 | `test_retention_service.py` | Retention sweep deletes expired documents and respects dry runs |
@@ -56,7 +57,7 @@ cd frontend
 npm test
 ```
 
-The suite currently contains **30 tests**.
+The suite currently contains **37 tests**.
 
 ### Test files
 
@@ -68,8 +69,9 @@ The suite currently contains **30 tests**.
 | `src/components/__tests__/skeleton.test.tsx` | Skeleton loading states |
 | `src/components/__tests__/dropzone.test.tsx` | Drag-and-drop upload |
 | `src/components/__tests__/risk-distribution-chart.test.tsx` | Recharts charts |
-| `src/components/__tests__/decision-brief.test.tsx` | Decision Brief rendering (including compound risks, priority lens host, receipt actions), rights-framework selector and default, checklist persistence, read-only shared mode |
+| `src/components/__tests__/decision-brief.test.tsx` | Decision Brief rendering (including compound risks, priority lens host, receipt actions), rights-framework selector and default, saved preferences applied to framework and lens, checklist persistence, read-only shared mode |
 | `src/components/__tests__/priority-lens.test.tsx` | Priority lens loading, toggle requests, last-priority guard, error state |
+| `src/components/__tests__/preferences.test.tsx` | Preferences page: loading saved values, save payload, last-priority guard, load and save error states |
 | `src/tests/verify-receipt.test.tsx` | Receipt verification page: invalid JSON, valid details, tamper failure, network error |
 
 ### Run UI mode
@@ -104,6 +106,7 @@ npm run test:e2e
 | `e2e/tests/compare.spec.ts` | Compare page |
 | `e2e/tests/a11y.spec.ts` | Accessibility basics |
 | `e2e/tests/receipt.spec.ts` | Compound risks and priority lens on the brief, receipt download, public verification, tamper detection |
+| `e2e/tests/preferences.spec.ts` | Saved report preferences applied to results export, rights-letter framework, and priority lens |
 
 ### Run specific project
 

@@ -11,6 +11,7 @@ from app.models.analysis import Analysis  # noqa: F401
 from app.models.clause import Clause  # noqa: F401
 from app.models.share import AnalysisShare  # noqa: F401
 from app.models.watch import WatchedDocument, WatchEvent  # noqa: F401
+from app.models.preference import ReportPreference  # noqa: F401
 
 __all__ = [
     "User",
@@ -20,4 +21,5 @@ __all__ = [
     "AnalysisShare",
     "WatchedDocument",
     "WatchEvent",
+    "ReportPreference",
 ]

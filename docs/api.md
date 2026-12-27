@@ -412,7 +412,30 @@ Downloads a PDF Decision Brief: grade, ranked concerns with quoted evidence, act
 
 `GET /api/report/{id}/txt` and `GET /api/report/{id}/json`
 
-The same content in plain text or structured JSON (the JSON includes the full `brief` object). All report endpoints honor owner scoping.
+The same content in plain text or structured JSON (the JSON includes the full `brief` object). All report endpoints honor owner scoping. The Results dashboard download button uses the signed-in user's saved `default_format` preference, falling back to PDF.
+
+### Preferences
+
+Saved report defaults are per account. They affect only UI defaults and do not change deterministic analysis output (grade, brief, or lens scores).
+
+`GET /api/preferences/report`
+
+Returns the signed-in user's saved defaults:
+
+```json
+{
+  "default_format": "pdf",
+  "rights_framework": null,
+  "lens_priorities": ["privacy", "money", "disputes", "ownership", "exit"],
+  "updated_at": null
+}
+```
+
+`default_format` is `pdf`, `txt`, or `json`. `rights_framework` is `gdpr`, `ccpa`, `lgpd`, `pipeda`, or `null` (auto-detect the first framework found in the document). `lens_priorities` is a non-empty subset of `privacy`, `money`, `disputes`, `ownership`, `exit`, normalized to that canonical order. Requires authentication.
+
+`PUT /api/preferences/report`
+
+Body: `{ "default_format": "txt", "rights_framework": "pipeda", "lens_priorities": ["privacy", "money"] }`. `rights_framework` may be `null`. At least one priority is required; duplicates, unknown values, or an empty list return `422`. Returns the saved preferences with `updated_at` set.
 
 ## OpenAPI Docs
 

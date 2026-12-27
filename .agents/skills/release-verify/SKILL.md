@@ -14,7 +14,7 @@ cd backend
 python -m pytest tests/ -q
 ```
 
-Expected baseline: 136 passed.
+Expected baseline: 142 passed.
 
 ## 2. Frontend static checks
 
@@ -26,7 +26,7 @@ npm run lint
 npm run build
 ```
 
-Expected baseline: 30 passed, 0 lint errors.
+Expected baseline: 37 passed, 0 lint errors.
 
 ## 3. End-to-end
 
@@ -35,7 +35,7 @@ cd frontend
 npm run test:e2e -- --project=chromium
 ```
 
-Expected baseline: 7 passed. Playwright starts the backend on `127.0.0.1:8000` and the frontend on `localhost:5173`; stop stray servers first if a port is busy. Under load, add `--workers=2`.
+Expected baseline: 8 passed. Playwright starts the backend on `127.0.0.1:8000` and the frontend on `localhost:5173`; stop stray servers first if a port is busy. Under load, add `--workers=2`.
 
 CI note: `.github/workflows/ci.yml` runs pytest, frontend `npx tsc --noEmit` + `npm test` + `npm run build`, and Chromium E2E. It does not run `npm run lint` or Alembic, so run lint locally.
 
@@ -48,7 +48,7 @@ CI note: `.github/workflows/ci.yml` runs pytest, frontend `npx tsc --noEmit` + `
 
 ## 5. Report
 
-Return a table of step, command, result, and count, then `git status --short` and a proposed commit message in the repo's style, for example `feat: Phase 12 <summary>` or `fix: <summary>`.
+Return a table of step, command, result, and count, then `git status --short` and a proposed commit message in the repo's style, for example `feat: Phase 13 <summary>` or `fix: <summary>`.
 
 ## Windows notes
 

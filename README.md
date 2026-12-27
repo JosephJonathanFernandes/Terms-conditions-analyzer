@@ -5,7 +5,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 136 backend + 30 frontend](https://img.shields.io/badge/tests-166-green.svg)](./backend/tests/)
+[![Tests: 142 backend + 37 frontend](https://img.shields.io/badge/tests-179-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
@@ -45,6 +45,7 @@ It also flags **compound risks** when clauses read together create a bigger prob
 | **🤝 Negotiation Letters** | Ask the company to change its riskiest clauses, with concrete category-specific asks and quoted evidence |
 | **🗓️ Calendar Export** | Download detected deadlines as an `.ics` file with automatic reminders |
 | **📥 Export** | Download the Decision Brief and evidence table as PDF, JSON, or TXT |
+| **Saved Report Preferences** | Save an account-level default export format (PDF/TXT/JSON), rights-letter framework, and priority lens selection; manage them at `/preferences` |
 | **🗂️ History** | View, reopen, delete, and export previous analyses |
 | **🔐 Accounts & OAuth** | Email/password accounts with JWT sessions, plus optional Google/GitHub sign-in; history, documents, shares, and watches are scoped per user |
 | **🔒 Security** | SSRF protection, file magic-byte validation, HTML sanitization, prompt-injection guards, bcrypt password hashing |
@@ -196,14 +197,14 @@ Email digests are opt-in per account (toggle on the Watchlist page) and require 
 
 ## 🧪 Testing
 
-### Backend (136 tests)
+### Backend (142 tests)
 
 ```powershell
 cd backend
 python -m pytest tests/ -q
 ```
 
-### Frontend (30 tests)
+### Frontend (37 tests)
 
 ```powershell
 cd frontend

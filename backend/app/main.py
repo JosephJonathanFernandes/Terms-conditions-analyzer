@@ -29,10 +29,12 @@ from app.api import (
     documents,
     shares,
     watches,
+    preferences,
 )
 from app.models.user import User  # noqa: F401  (ensures users table is registered)
 from app.models.share import AnalysisShare  # noqa: F401
 from app.models.watch import WatchedDocument, WatchEvent  # noqa: F401
+from app.models.preference import ReportPreference  # noqa: F401
 from app.middleware.errors import ErrorHandlingMiddleware
 from app.middleware.rate_limiting import RateLimitingMiddleware
 from app.services.metrics_service import (
@@ -108,6 +110,7 @@ app.include_router(report.router, prefix="/api")
 app.include_router(documents.router, prefix="/api")
 app.include_router(shares.router, prefix="/api")
 app.include_router(watches.router, prefix="/api")
+app.include_router(preferences.router, prefix="/api")
 
 
 def _error_shape(status_code: int, code: str, message: str, headers: dict | None = None) -> JSONResponse:

@@ -93,9 +93,15 @@
 - Decision Brief rights detection adds LGPD/PIPEDA-specific rights; the letter dialog offers all four frameworks and defaults to the first one detected
 - 136 backend pytest tests, 30 frontend Vitest tests, 7 Chromium E2E tests
 
-## Phase 13: Future Enhancements (Backlog)
-- Multi-worker Redis-backed rate limiting
+## Phase 13: Saved Report Preferences — Complete
+- Account-level report preferences (`GET /api/preferences/report`, `PUT /api/preferences/report`) stored in the new `report_preferences` table: default export format (`pdf`, `txt`, `json`), default rights framework (`gdpr`, `ccpa`, `lgpd`, `pipeda`, or auto-detect), and priority lens selection (at least one of the five, normalized to canonical order)
+- New `/preferences` page linked from the navigation for signed-in users, with loading, retry, saving, and validation states
+- The Results download button uses the saved export format (PDF/TXT/JSON); the rights-request dialog pre-selects the saved framework without overwriting a manual choice; the priority lens opens with the saved priorities; read-only shared briefs are unchanged
+- Deterministic analysis, grade, brief, and lens scoring are unchanged; preferences only choose defaults
+- Alembic migration for `report_preferences`
+- 142 backend pytest tests, 37 frontend Vitest tests, 8 Chromium E2E tests
+
+## Phase 14: Future Enhancements (Backlog)
 - Push notifications or a hosted digest scheduler for watch changes
 - Browser extension packaging for Chrome Web Store and Edge Add-ons
-- OCR language packs (non-English scanned PDFs)
-- Saved report preferences and team/advisor workspaces
+- Team/advisor workspaces for shared review and collaboration

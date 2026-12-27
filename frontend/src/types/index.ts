@@ -266,6 +266,15 @@ export interface ReceiptVerification {
 
 export type RightsFramework = "gdpr" | "ccpa" | "lgpd" | "pipeda";
 
+export type ReportFormat = "pdf" | "txt" | "json";
+
+export interface ReportPreferences {
+  default_format: ReportFormat;
+  rights_framework: RightsFramework | null;
+  lens_priorities: LensPriority[];
+  updated_at: string | null;
+}
+
 export interface DecisionBrief {
   analysis_id: number;
   document: {

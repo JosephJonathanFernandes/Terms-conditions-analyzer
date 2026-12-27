@@ -200,7 +200,7 @@ cd backend
 python -m alembic upgrade head
 ```
 
-The current head includes the users/ownership migration, the sharing/watchlist migration (`analysis_shares`, `watched_documents`, `watch_events`), and the `users.watch_email_notifications` preference column.
+The current head includes the users/ownership migration, the sharing/watchlist migration (`analysis_shares`, `watched_documents`, `watch_events`), the `users.watch_email_notifications` preference column, and the `report_preferences` table for saved report defaults.
 
 ### Scheduled Jobs
 

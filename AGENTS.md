@@ -26,7 +26,7 @@ Run from the named directory. On Windows use PowerShell; if npm output is swallo
 
 ```powershell
 # Backend (cd backend)
-python -m pytest tests/ -q                 # 136 tests
+python -m pytest tests/ -q                 # 142 tests
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 python -m alembic upgrade head
 python -m alembic revision --autogenerate -m "add x"
@@ -35,11 +35,11 @@ python -m scripts.retention_sweep --dry-run
 
 # Frontend (cd frontend)
 npm run dev
-npm test                                   # Vitest, 30 tests
+npm test                                   # Vitest, 37 tests
 npx tsc --noEmit
 npm run lint                               # oxlint
 npm run build
-npm run test:e2e -- --project=chromium     # Playwright, 7 tests
+npm run test:e2e -- --project=chromium     # Playwright, 8 tests
 ```
 
 Setup: `install.bat` (Windows) or `./install.sh` (macOS/Linux).
@@ -49,7 +49,7 @@ CI (`.github/workflows/ci.yml`) runs backend pytest, frontend `npx tsc --noEmit`
 
 - Detection, risk, compound patterns, the Decision Brief, priority lens, and comparison are deterministic functions of stored evidence: no LLM, randomness, or wall clock in scoring. Receipts add only `issued_at` and an HMAC signature.
 - Every finding cites the clause IDs and quotes it came from. Never invent a clause, deadline, amount, company, or contact detail; report missing evidence as missing.
-- User-owned rows (documents, analyses, shares, watches) are scoped by `owner_id`; missing row and wrong owner both return 404 (403 is admin-only).
+- User-owned rows (documents, analyses, shares, watches) are scoped by `owner_id`; report preferences are scoped by `user_id`. Missing or other users' owner-scoped rows return 404 (403 is admin-only).
 - Tests never touch the network. Secrets come from `backend/.env` and `frontend/.env` (see `.env.example` files); never commit `.env`, tokens, or `*.db`.
 - Reuse the `app/security/` helpers (SSRF, files, HTML); never bypass them.
 

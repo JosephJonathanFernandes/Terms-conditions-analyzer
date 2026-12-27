@@ -1,6 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { api } from "@/services/api";
+import { api, getAuthToken } from "@/services/api";
 import { formatDate } from "@/utils/format";
 import { RiskDistributionChart, CategoryDistributionChart } from "@/components/charts/RiskDistributionChart";
 import { DecisionBrief } from "@/components/brief/DecisionBrief";
@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Analysis, DecisionBrief as Brief } from "@/types";
+import type { Analysis, DecisionBrief as Brief, ReportFormat } from "@/types";
 
 export function ResultsDashboard() {
   const { analysisId } = useParams<{ analysisId: string }>();
@@ -19,11 +19,28 @@ export function ResultsDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [shareOpen, setShareOpen] = useState(false);
+  const [exportFormat, setExportFormat] = useState<ReportFormat>("pdf");
 
   useEffect(() => {
     if (!analysisId) return;
     void load();
   }, [analysisId]);
+
+  useEffect(() => {
+    if (!getAuthToken()) return;
+    let cancelled = false;
+    api
+      .getReportPreferences()
+      .then((preferences) => {
+        if (!cancelled) setExportFormat(preferences.default_format);
+      })
+      .catch(() => {
+        // Fall back to PDF when preferences cannot be loaded.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const load = async () => {
     setLoading(true);
@@ -43,14 +60,16 @@ export function ResultsDashboard() {
     }
   };
 
-  const handleExportPdf = () => {
+  const handleExport = () => {
+    const format = exportFormat;
+    const label = format.toUpperCase();
     toast.promise(
-      api.downloadReport(Number(analysisId), "pdf").then(async (res) => {
+      api.downloadReport(Number(analysisId), format).then(async (res) => {
         const blob = await res.blob();
         const downloadUrl = window.URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = downloadUrl;
-        a.download = `clauseclear-brief-${analysisId}.pdf`;
+        a.download = `clauseclear-brief-${analysisId}.${format}`;
         document.body.appendChild(a);
         a.click();
         window.URL.revokeObjectURL(downloadUrl);
@@ -58,9 +77,9 @@ export function ResultsDashboard() {
         return true;
       }),
       {
-        loading: "Generating PDF brief…",
-        success: "PDF brief downloaded",
-        error: "Failed to download PDF brief",
+        loading: `Generating ${label} brief…`,
+        success: `${label} brief downloaded`,
+        error: `Failed to download ${label} brief`,
       },
     );
   };
@@ -117,8 +136,8 @@ export function ResultsDashboard() {
           <Button variant="outline" size="sm" onClick={() => setShareOpen(true)}>
             <Share2 className="w-4 h-4 mr-2" /> Share
           </Button>
-          <Button size="sm" onClick={handleExportPdf}>
-            <Download className="w-4 h-4 mr-2" /> Download PDF
+          <Button size="sm" onClick={handleExport}>
+            <Download className="w-4 h-4 mr-2" /> Download {exportFormat.toUpperCase()}
           </Button>
         </div>
       </div>

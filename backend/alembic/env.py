@@ -13,6 +13,7 @@ from app.models.clause import Clause  # noqa: F401
 from app.models.user import User  # noqa: F401
 from app.models.share import AnalysisShare  # noqa: F401
 from app.models.watch import WatchedDocument, WatchEvent  # noqa: F401
+from app.models.preference import ReportPreference  # noqa: F401
 
 # Alembic Config object.
 config = context.config

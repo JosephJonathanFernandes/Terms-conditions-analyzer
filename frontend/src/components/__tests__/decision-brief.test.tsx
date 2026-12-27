@@ -1,9 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { DecisionBrief } from "@/components/brief/DecisionBrief";
 import { api } from "@/services/api";
-import type { DecisionBrief as Brief, PriorityLens } from "@/types";
+import type { DecisionBrief as Brief, PriorityLens, ReportPreferences } from "@/types";
+
+const defaultPreferences: ReportPreferences = {
+  default_format: "pdf",
+  rights_framework: null,
+  lens_priorities: ["privacy", "money", "disputes", "ownership", "exit"],
+  updated_at: null,
+};
 
 const lens: PriorityLens = {
   analysis_id: 7,
@@ -214,6 +221,7 @@ describe("DecisionBrief", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.spyOn(api, "getLens").mockResolvedValue(lens);
+    vi.spyOn(api, "getReportPreferences").mockResolvedValue(defaultPreferences);
   });
 
   afterEach(() => {
@@ -273,6 +281,44 @@ describe("DecisionBrief", () => {
     ]);
     expect(select.value).toBe("lgpd");
     await screen.findByText("Disputes & liability is your weakest area at 58/100.");
+  });
+
+  it("applies saved report preferences to the rights framework and priority lens", async () => {
+    const lensSpy = vi.mocked(api.getLens);
+    vi.mocked(api.getReportPreferences).mockResolvedValue({
+      default_format: "txt",
+      rights_framework: "pipeda",
+      lens_priorities: ["privacy", "money"],
+      updated_at: "2026-12-23T00:00:00Z",
+    });
+
+    render(
+      <MemoryRouter>
+        <DecisionBrief brief={brief} editable />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(lensSpy).toHaveBeenLastCalledWith(7, ["privacy", "money"]);
+    });
+    const privacy = screen.getByRole("button", { name: "Privacy & data" });
+    const disputes = screen.getByRole("button", { name: "Disputes & liability" });
+    expect(privacy).toHaveAttribute("aria-pressed", "true");
+    expect(disputes).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(screen.getByRole("button", { name: /generate a rights request/i }));
+    const framework = screen.getByLabelText("Framework") as HTMLSelectElement;
+    expect(framework.value).toBe("pipeda");
+  });
+
+  it("never loads saved preferences in a read-only shared brief", async () => {
+    render(
+      <MemoryRouter>
+        <DecisionBrief brief={brief} editable={false} />
+      </MemoryRouter>
+    );
+
+    expect(api.getReportPreferences).not.toHaveBeenCalled();
   });
 
   it("persists checked actions on the device", async () => {

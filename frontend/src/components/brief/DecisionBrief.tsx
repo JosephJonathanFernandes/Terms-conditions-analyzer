@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   AlertTriangle,
@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   Wallet,
 } from "lucide-react";
-import type { DecisionBrief as Brief, RightsFramework } from "@/types";
+import type { DecisionBrief as Brief, ReportPreferences, RightsFramework } from "@/types";
 import { riskColor } from "@/utils/format";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -71,6 +71,8 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
   const [letterFramework, setLetterFramework] = useState<RightsFramework>(() =>
     defaultRightsFramework(brief.rights.frameworks)
   );
+  const frameworkChosen = useRef(false);
+  const [preferences, setPreferences] = useState<ReportPreferences | null>(null);
   const [letterName, setLetterName] = useState("");
   const [letterEmail, setLetterEmail] = useState("");
   const [letterCompany, setLetterCompany] = useState("");
@@ -78,6 +80,31 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
   const [downloadingCalendar, setDownloadingCalendar] = useState(false);
   const [downloadingReceipt, setDownloadingReceipt] = useState(false);
   const compoundRisks = brief.compound_risks ?? [];
+  const savedPriorities = preferences?.lens_priorities;
+  const savedLensPriorities =
+    savedPriorities && savedPriorities.length > 0 && savedPriorities.length < 5
+      ? savedPriorities
+      : undefined;
+
+  useEffect(() => {
+    if (!editable) return;
+    let cancelled = false;
+    api
+      .getReportPreferences()
+      .then((saved) => {
+        if (cancelled) return;
+        setPreferences(saved);
+        if (saved.rights_framework && !frameworkChosen.current) {
+          setLetterFramework(saved.rights_framework);
+        }
+      })
+      .catch(() => {
+        // Preferences are optional; keep the detected framework and all priorities.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editable]);
 
   const gradeTone = useMemo(() => gradeColor(brief.grade), [brief.grade]);
   const done = new Set(completed);
@@ -392,7 +419,14 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
       )}
 
       {/* Priority lens */}
-      {editable && <PriorityLensPanel analysisId={brief.analysis_id} editable={editable} />}
+      {editable && (
+        <PriorityLensPanel
+          key={savedLensPriorities ? `saved-${savedLensPriorities.join("-")}` : "all"}
+          analysisId={brief.analysis_id}
+          editable={editable}
+          defaultPriorities={savedLensPriorities}
+        />
+      )}
 
       {/* Action plan */}
       <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -673,7 +707,10 @@ export function DecisionBrief({ brief, editable = false, shareUrl, onShare }: Pr
                 id="rights-framework"
                 className="input"
                 value={letterFramework}
-                onChange={(e) => setLetterFramework(e.target.value as RightsFramework)}
+                onChange={(e) => {
+                  frameworkChosen.current = true;
+                  setLetterFramework(e.target.value as RightsFramework);
+                }}
               >
                 {RIGHTS_FRAMEWORKS.map((framework) => (
                   <option key={framework.value} value={framework.value}>

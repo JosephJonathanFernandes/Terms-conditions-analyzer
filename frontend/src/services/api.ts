@@ -9,7 +9,10 @@ import type {
   OAuthProvider,
   DecisionBrief,
   PriorityLens,
+  LensPriority,
   RightsFramework,
+  ReportFormat,
+  ReportPreferences,
   ReceiptVerification,
   ShareLink,
   SharedReport,
@@ -186,6 +189,18 @@ export const api = {
 
   getBrief: (analysisId: number) =>
     request<DecisionBrief>(`/analysis/${analysisId}/brief`),
+
+  getReportPreferences: () => request<ReportPreferences>("/preferences/report"),
+
+  updateReportPreferences: (preferences: {
+    default_format: ReportFormat;
+    rights_framework: RightsFramework | null;
+    lens_priorities: LensPriority[];
+  }) =>
+    request<ReportPreferences>("/preferences/report", {
+      method: "PUT",
+      body: JSON.stringify(preferences),
+    }),
 
   downloadReport: async (analysisId: number, format: "pdf" | "txt" | "json" = "pdf") => {
     const token = getAuthToken();
