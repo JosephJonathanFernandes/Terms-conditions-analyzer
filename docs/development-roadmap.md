@@ -101,7 +101,12 @@
 - Alembic migration for `report_preferences`
 - 142 backend pytest tests, 37 frontend Vitest tests, 8 Chromium E2E tests
 
-## Phase 14: Future Enhancements (Backlog)
-- Push notifications or a hosted digest scheduler for watch changes
-- Browser extension packaging for Chrome Web Store and Edge Add-ons
+## Phase 14: Hosted Watch Scheduler and Extension Packaging — Complete
+- Hosted watch scheduler (`WATCH_SCHEDULER_ENABLED`): the app itself re-checks due watches on an interval using the same sweep as the `watch_sweep` CLI, with optional opted-in email digests (`WATCH_SCHEDULER_EMAIL`); disabled by default, single-process only, no schema change
+- Browser extension store packaging: `extension/package_extension.py` validates the MV3 manifest and icon dimensions and builds a clean runtime-only zip; `extension/STORE.md` carries the Chrome/Edge listing copy, permission justifications, and privacy disclosures (actual store submission needs publisher accounts)
+- Deferred with rationale: true Web Push notifications (VAPID keys, subscription storage, service worker) and team/advisor workspaces (touches every owner-scoped query) move to Phase 15
+- 149 backend pytest tests, 37 frontend Vitest tests, 8 Chromium E2E tests
+
+## Phase 15: Future Enhancements (Backlog)
+- Web Push notifications for watch changes (VAPID, subscriptions, service worker)
 - Team/advisor workspaces for shared review and collaboration

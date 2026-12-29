@@ -392,7 +392,7 @@ Creates a watch and immediately captures the first snapshot. Returns `400` for a
 
 `POST /api/watches/{id}/events/seen` — mark events read.
 
-For unattended checks, see `backend/scripts/watch_sweep.py`. Pass `--email` to send one digest per opted-in account when SMTP is configured. Without SMTP, checks still record in-app events.
+For unattended checks, see `backend/scripts/watch_sweep.py`. Pass `--email` to send one digest per opted-in account when SMTP is configured. Without SMTP, checks still record in-app events. Alternatively set `WATCH_SCHEDULER_ENABLED=true` and the server runs the same due-watch sweep itself on an interval (single process only; see the deployment guide).
 
 ### History
 

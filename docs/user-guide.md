@@ -106,10 +106,10 @@ The **Watchlist** page tracks a terms or privacy URL over time:
 
 1. Paste the URL, add an optional label, and choose how often to re-check.
 2. ClauseClear captures a baseline snapshot immediately.
-3. Click **Check now** whenever you want, or run the scheduled sweep on your server.
+3. Click **Check now** whenever you want. Depending on how your ClauseClear server is set up, due watches are also checked automatically in the background (hosted scheduler) or by the operator's scheduled sweep.
 4. When something changes, open **Changes** to see added, removed, and rewritten clauses with risk deltas and a link to the full side-by-side comparison.
 
-To get updates by email, turn on **Email me when watched terms change**. ClauseClear sends one digest per check to your account email when the server has SMTP configured and the scheduled sweep runs with `--email`. In-app notifications always work even without email.
+To get updates by email, turn on **Email me when watched terms change**. ClauseClear sends one digest per check to your account email when the server has SMTP configured and the sweep runs with email enabled (the scheduled sweep's `--email` flag or the hosted scheduler's `WATCH_SCHEDULER_EMAIL`). In-app notifications always work even without email.
 
 ## Browser Extension
 

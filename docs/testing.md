@@ -16,7 +16,7 @@ cd backend
 python -m pytest tests/ --cov=app --cov-report=term-missing
 ```
 
-The suite currently contains **142 tests**.
+The suite currently contains **149 tests**.
 
 | File | What it tests |
 |------|---------------|
@@ -38,11 +38,12 @@ The suite currently contains **142 tests**.
 | `test_shares.py` | Share creation, public read, view counts, expiry, revocation, ownership, SVG grade badge |
 | `test_watches.py` | Snapshot creation, unchanged/changed checks, event history, unread counts, ownership |
 | `test_watch_email.py` | Watch notification preference API, digest content, opted-in recipient filtering |
+| `test_watch_scheduler.py` | Hosted watch scheduler: sweep-once behavior with/without email, loop resilience, disabled-by-default config, multi-worker warning |
 | `test_preferences.py` | Saved report preferences: defaults, persistence, priority normalization, validation, per-user scoping |
 | `test_ssrf.py` | SSRF URL validation: blocks localhost, private IPs, metadata endpoints, and bad schemes |
 | `test_file_validation.py` | File extension allowlist, magic-byte checks, and filename sanitization |
 | `test_retention_service.py` | Retention sweep deletes expired documents and respects dry runs |
-| `test_extension_manifest.py` | Manifest V3 references, extension files, deep-link autostart flag |
+| `test_extension_manifest.py` | Manifest V3 references, extension files, deep-link autostart flag, store packaging validation and zip contents |
 
 ### Coverage target
 

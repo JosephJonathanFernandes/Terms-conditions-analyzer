@@ -1,5 +1,7 @@
 """ClauseClear FastAPI application entry point."""
 
+import asyncio
+import logging
 import time
 
 from fastapi import FastAPI, Request
@@ -184,6 +186,44 @@ def on_startup():
 @app.on_event("shutdown")
 def on_shutdown():
     dispose_engine()
+
+
+_watch_scheduler_task: asyncio.Task | None = None
+
+
+@app.on_event("startup")
+async def start_watch_scheduler():
+    global _watch_scheduler_task
+    if not settings.watch_scheduler_enabled:
+        return
+    if _watch_scheduler_task is not None and not _watch_scheduler_task.done():
+        return
+    from app.services.watch_scheduler import run_watch_scheduler
+
+    _watch_scheduler_task = asyncio.create_task(
+        run_watch_scheduler(
+            interval_seconds=settings.watch_scheduler_interval_seconds,
+            email_enabled=settings.watch_scheduler_email,
+            limit=settings.watch_scheduler_limit,
+        )
+    )
+    logging.getLogger("clauseclear.watch_scheduler").info(
+        "Hosted watch scheduler enabled (every %ss).",
+        settings.watch_scheduler_interval_seconds,
+    )
+
+
+@app.on_event("shutdown")
+async def stop_watch_scheduler():
+    global _watch_scheduler_task
+    if _watch_scheduler_task is None:
+        return
+    _watch_scheduler_task.cancel()
+    try:
+        await _watch_scheduler_task
+    except asyncio.CancelledError:
+        pass
+    _watch_scheduler_task = None
 
 
 @app.get("/", tags=["root"])

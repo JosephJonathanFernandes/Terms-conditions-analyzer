@@ -14,7 +14,7 @@ cd backend
 python -m pytest tests/ -q
 ```
 
-Expected baseline: 142 passed.
+Expected baseline: 149 passed.
 
 ## 2. Frontend static checks
 
@@ -48,7 +48,7 @@ CI note: `.github/workflows/ci.yml` runs pytest, frontend `npx tsc --noEmit` + `
 
 ## 5. Report
 
-Return a table of step, command, result, and count, then `git status --short` and a proposed commit message in the repo's style, for example `feat: Phase 13 <summary>` or `fix: <summary>`.
+Return a table of step, command, result, and count, then `git status --short` and a proposed commit message in the repo's style, for example `feat: Phase 14 <summary>` or `fix: <summary>`.
 
 ## Windows notes
 

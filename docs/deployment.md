@@ -133,6 +133,10 @@ npm run preview   # or serve dist/ with nginx/Caddy
 | `OCR_LANGUAGES` | Tesseract language codes | `eng` | No |
 | `OCR_DPI` | DPI for rendering PDF pages | `300` | No |
 | `SMTP_HOST` | SMTP server for opted-in watch digests | empty (disabled) | No |
+| `WATCH_SCHEDULER_ENABLED` | Let the app check due watches itself (same sweep as the CLI) | `false` | No |
+| `WATCH_SCHEDULER_INTERVAL_SECONDS` | Seconds between hosted watch sweeps | `3600` | No |
+| `WATCH_SCHEDULER_LIMIT` | Max watches per hosted sweep | `50` | No |
+| `WATCH_SCHEDULER_EMAIL` | Also send opted-in email digests on hosted sweeps (needs SMTP) | `false` | No |
 | `SMTP_PORT` | SMTP port | `587` | No |
 | `SMTP_USERNAME` | SMTP username | empty | No |
 | `SMTP_PASSWORD` | SMTP password or app password | empty | No |
@@ -205,6 +209,8 @@ The current head includes the users/ownership migration, the sharing/watchlist m
 ### Scheduled Jobs
 
 ClauseClear ships two idempotent sweep CLIs. Run them from cron, systemd timers, or Windows Task Scheduler.
+
+Alternatively, enable the hosted watch scheduler (`WATCH_SCHEDULER_ENABLED=true`): the app runs the same due-watch sweep itself on `WATCH_SCHEDULER_INTERVAL_SECONDS`, and with `WATCH_SCHEDULER_EMAIL=true` also sends the opted-in email digests. Enable it in **exactly one process** — with multiple workers each worker would run its own sweep (production settings warn about this). The CLI remains the right choice for multi-worker or externally scheduled deployments.
 
 **Retention sweep** — delete documents past `DOCUMENT_RETENTION_DAYS`:
 

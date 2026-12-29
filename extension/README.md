@@ -9,6 +9,17 @@ A lightweight Manifest V3 extension for Chrome and Edge. It puts ClauseClear one
 
 The extension does not send data anywhere itself. It opens the ClauseClear frontend you configure, and all extraction and analysis stay in your ClauseClear backend.
 
+## Package for the stores
+
+```powershell
+python extension/package_extension.py            # extension/dist/clauseclear-extension-<version>.zip
+python extension/package_extension.py --check    # validate manifest + icons only
+```
+
+The zip holds only the runtime files at its root, ready to upload to the
+Chrome Web Store or Edge Add-ons. Listing copy, permission justifications,
+and privacy disclosures live in [`STORE.md`](./STORE.md).
+
 ## Install (unpacked)
 
 1. Start the ClauseClear backend (`http://127.0.0.1:8000`) and frontend (`http://127.0.0.1:5173`), or use your deployed URL.
@@ -57,3 +68,5 @@ python extension/generate_icons.py
 | `background.js` | Context menu registration and deep-link opening |
 | `icons/` | Generated 16/32/48/128 px icons |
 | `generate_icons.py` | Reproducible icon generator |
+| `package_extension.py` | Validates the manifest and builds the store zip |
+| `STORE.md` | Store listing copy, permission justifications, privacy disclosures |

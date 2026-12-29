@@ -26,7 +26,7 @@ Run from the named directory. On Windows use PowerShell; if npm output is swallo
 
 ```powershell
 # Backend (cd backend)
-python -m pytest tests/ -q                 # 142 tests
+python -m pytest tests/ -q                 # 149 tests
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 python -m alembic upgrade head
 python -m alembic revision --autogenerate -m "add x"

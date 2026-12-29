@@ -70,7 +70,7 @@ ClauseClear is a full-stack web application that helps ordinary users understand
 
 ### Backend (FastAPI + Python)
 - `api/` — route handlers (auth, ingestion, analysis, chat, comparison, history, documents, report, preferences, shares, watches, health)
-- `services/` — business logic (ingestion, extraction, clause_detection, risk_engine, simplification, llm_provider, rag, comparison, brief, pattern, lens, receipt, share, watch, export, report, retention, auth, email, badge, preference, metrics)
+- `services/` — business logic (ingestion, extraction, clause_detection, risk_engine, simplification, llm_provider, rag, comparison, brief, pattern, lens, receipt, share, watch, watch_scheduler, export, report, retention, auth, email, badge, preference, metrics)
 - `middleware/` — error handling, rate limiting
 - `models/` — SQLAlchemy models (user, document, clause, analysis, share, watch, preference)
 - `schemas/` — Pydantic request/response schemas
@@ -128,7 +128,7 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 
 ## 8. Testing
 
-- Backend: pytest (142 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, compound patterns, priority lens, receipts, comparison, shares, watches, preferences, retention, and extension manifest)
+- Backend: pytest (149 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, compound patterns, priority lens, receipts, comparison, shares, watches, watch scheduler, preferences, retention, and extension manifest/packaging)
 - Frontend: Vitest + React Testing Library (37 tests)
 - E2E: Playwright (8 Chromium tests: ingestion, history, compare, accessibility, receipts and priority lens, saved report preferences)
 - Migrations: Alembic revisions are verified locally with upgrade/downgrade round-trips. CI runs backend pytest, frontend `tsc --noEmit` + tests + build, and Chromium E2E; it does not run Alembic or `npm run lint`.
@@ -150,4 +150,5 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 | 11 | Compound Risks, Priority Lens, and Terms Receipts | Complete |
 | 12 | LGPD and PIPEDA rights letters | Complete |
 | 13 | Saved report preferences | Complete |
-| 14 | Future Enhancements (backlog) | Backlog |
+| 14 | Hosted watch scheduler and extension packaging | Complete |
+| 15 | Future Enhancements (backlog) | Backlog |

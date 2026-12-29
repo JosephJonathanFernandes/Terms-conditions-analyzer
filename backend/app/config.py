@@ -60,6 +60,14 @@ class Settings(BaseSettings):
     smtp_use_ssl: bool = False
     smtp_timeout_seconds: int = 20
 
+    # Hosted watch scheduler: when enabled the app checks due watches itself
+    # (same sweep as the watch_sweep CLI) instead of needing cron. Enable in
+    # exactly one process; multiple workers would each run their own sweep.
+    watch_scheduler_enabled: bool = False
+    watch_scheduler_interval_seconds: int = 3600
+    watch_scheduler_limit: int = 50
+    watch_scheduler_email: bool = False
+
     # OCR settings for scanned/image-based PDFs
     ocr_enabled: bool = True
     tesseract_cmd: str | None = None  # path to tesseract executable, e.g. "C:\\Program Files\\Tesseract-OCR\\tesseract.exe"
@@ -104,6 +112,8 @@ def validate_production_settings(s: Settings) -> list[str]:
             warnings.append("CORS_ORIGINS allows all origins (*)")
         if s.llm_provider == "none":
             warnings.append("No LLM provider configured — running rule-based only")
+        if s.watch_scheduler_enabled and s.workers > 1:
+            warnings.append("Watch scheduler enabled with multiple workers; each worker runs its own sweep")
         if s.ocr_enabled and not _tesseract_available():
             warnings.append("OCR is enabled but tesseract executable not found — scanned PDFs will not be processed")
     return warnings

@@ -5,7 +5,7 @@
 [![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF.svg)](https://vitejs.dev)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Tests: 142 backend + 37 frontend](https://img.shields.io/badge/tests-179-green.svg)](./backend/tests/)
+[![Tests: 149 backend + 37 frontend](https://img.shields.io/badge/tests-186-green.svg)](./backend/tests/)
 [![SQLite](https://img.shields.io/badge/database-SQLite-blue.svg)](https://sqlite.org)
 
 ## 📖 About
@@ -38,7 +38,8 @@ It also flags **compound risks** when clauses read together create a bigger prob
 | **🔄 Document Comparison** | Match clauses by category and text similarity (not database IDs) — see added, removed, and rewritten clauses with risk deltas |
 | **🕵️ Change Watch** | Save a terms URL, re-check it on demand or on a schedule, and get the exact clause-level diff with a clear impact summary |
 | **📬 Watch Email Digests** | Opt in to one digest per check, delivered by the scheduled sweep when SMTP is configured (off by default; no paid service required) |
-| **🧩 Browser Extension** | Chrome/Edge Manifest V3 extension: analyze the current page in one click, scan for legal links, and use a right-click menu |
+| **Hosted Watch Scheduler** | Optionally let the server check due watches itself on an interval (`WATCH_SCHEDULER_ENABLED`) instead of running the sweep CLI from cron |
+| **🧩 Browser Extension** | Chrome/Edge Manifest V3 extension: analyze the current page in one click, scan for legal links, and use a right-click menu (store-ready packaging script included) |
 | **🔗 Share Links** | Create expiring, revocable, read-only brief links. Recipients need no account |
 | **🏅 Embeddable Grade Badge** | Copy a Markdown embed for a self-contained SVG grade badge on any shared report |
 | **✉️ Data Rights Letters** | Generate ready-to-send GDPR, CCPA/CPRA, LGPD, or PIPEDA access, correction, deletion, and opt-out requests pre-filled with the clauses found |
@@ -197,7 +198,7 @@ Email digests are opt-in per account (toggle on the Watchlist page) and require 
 
 ## 🧪 Testing
 
-### Backend (142 tests)
+### Backend (149 tests)
 
 ```powershell
 cd backend
