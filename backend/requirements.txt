@@ -32,7 +32,7 @@ reportlab==4.2.5
 prometheus-client==0.21.1
 
 # Redis (for rate limiting in multi-worker deployments)
-redis==5.2.0
+redis==8.2.1
 
 # Auth / OAuth
 passlib[bcrypt]==1.9.5
