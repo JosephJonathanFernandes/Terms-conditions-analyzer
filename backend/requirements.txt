@@ -29,7 +29,7 @@ Pillow==11.1.0
 reportlab==4.2.5
 
 # Monitoring
-prometheus-client==0.21.1
+prometheus-client==0.27.0
 
 # Redis (for rate limiting in multi-worker deployments)
 redis==5.2.0
