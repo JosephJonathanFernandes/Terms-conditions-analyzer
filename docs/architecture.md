@@ -131,7 +131,7 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 - Backend: pytest (149 tests covering API, extraction, detection, risk, documents, rate limiting, errors, brief, compound patterns, priority lens, receipts, comparison, shares, watches, watch scheduler, preferences, retention, and extension manifest/packaging)
 - Frontend: Vitest + React Testing Library (37 tests)
 - E2E: Playwright (8 Chromium tests: ingestion, history, compare, accessibility, receipts and priority lens, saved report preferences)
-- Migrations: Alembic revisions are verified locally with upgrade/downgrade round-trips. CI runs backend pytest, frontend `tsc --noEmit` + tests + build, and Chromium E2E; it does not run Alembic or `npm run lint`.
+- Migrations: Alembic revisions are verified locally with upgrade/downgrade round-trips. CI runs backend pytest + extension packaging check, frontend `tsc --noEmit` + tests + lint + build, and Chromium E2E; it does not run Alembic.
 
 ## 9. Phased Roadmap
 
@@ -151,4 +151,5 @@ Two modes: AI-assisted (LLM) and rule-based fallback (no LLM configured). Struct
 | 12 | LGPD and PIPEDA rights letters | Complete |
 | 13 | Saved report preferences | Complete |
 | 14 | Hosted watch scheduler and extension packaging | Complete |
-| 15 | Future Enhancements (backlog) | Backlog |
+| 15 | Professional polish (community files, CI hardening, config fixes) | Complete |
+| 16 | Future Enhancements (backlog) | Backlog |

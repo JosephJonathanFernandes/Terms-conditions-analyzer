@@ -144,6 +144,16 @@ npm run preview   # or serve dist/ with nginx/Caddy
 | `SMTP_USE_TLS` | STARTTLS on a non-SSL port | `true` | No |
 | `SMTP_USE_SSL` | Use implicit TLS (for example port 465) | `false` | No |
 | `SMTP_TIMEOUT_SECONDS` | SMTP connection timeout | `20` | No |
+| `APP_NAME` | Display name returned by the root/health endpoints | `ClauseClear` | No |
+| `LOG_LEVEL` | Python log level | `INFO` | No |
+| `HOST` / `PORT` / `WORKERS` | Bind address, port, and Uvicorn worker count defaults | `127.0.0.1` / `8000` / `1` | No |
+| `REQUEST_TIMEOUT_SECONDS` | Per-request timeout | `30` | No |
+| `MAX_EXTRACTED_CHARS` | Extraction truncation limit | `200000` | No |
+| `RATE_LIMIT_HEALTH` / `_INGEST` / `_ANALYZE` / `_CHAT` / `_DEFAULT` | Per-IP rate limits (requests/minute) by endpoint group | see `backend/.env.example` | No |
+| `REDIS_URL` | Redis for multi-worker rate limiting (empty = in-memory) | empty | No |
+| `GOOGLE_CLIENT_ID` / `_SECRET`, `GITHUB_CLIENT_ID` / `_SECRET` | OAuth provider credentials | empty | No (OAuth only) |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | Local LLM endpoint/model when `LLM_PROVIDER=ollama` | `http://127.0.0.1:11434` / `llama3.2` | No |
+| `EXPORT_MAX_CHARS` | Max characters included in exports | `500000` | No |
 
 #### Frontend (`frontend/.env`)
 

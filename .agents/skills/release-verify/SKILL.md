@@ -37,7 +37,7 @@ npm run test:e2e -- --project=chromium
 
 Expected baseline: 8 passed. Playwright starts the backend on `127.0.0.1:8000` and the frontend on `localhost:5173`; stop stray servers first if a port is busy. Under load, add `--workers=2`.
 
-CI note: `.github/workflows/ci.yml` runs pytest, frontend `npx tsc --noEmit` + `npm test` + `npm run build`, and Chromium E2E. It does not run `npm run lint` or Alembic, so run lint locally.
+CI note: `.github/workflows/ci.yml` runs pytest + extension packaging check, frontend `npx tsc --noEmit` + `npm test` + `npm run lint` + `npm run build`, and Chromium E2E. It does not run Alembic, so run migration checks locally when the schema changes.
 
 ## 4. Docs sync
 
@@ -48,7 +48,7 @@ CI note: `.github/workflows/ci.yml` runs pytest, frontend `npx tsc --noEmit` + `
 
 ## 5. Report
 
-Return a table of step, command, result, and count, then `git status --short` and a proposed commit message in the repo's style, for example `feat: Phase 14 <summary>` or `fix: <summary>`.
+Return a table of step, command, result, and count, then `git status --short` and a proposed commit message in the repo's style, for example `feat: Phase 15 <summary>` or `fix: <summary>`.
 
 ## Windows notes
 

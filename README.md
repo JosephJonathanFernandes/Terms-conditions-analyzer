@@ -232,6 +232,9 @@ npm run test:e2e
 | [User Guide](./docs/user-guide.md) | End-user how-to |
 | [Browser Extension](./extension/README.md) | Install, permissions, and deep-link behavior |
 | [Threat Model](./docs/threat-model.md) | Security threat analysis |
+| [Security Policy](./SECURITY.md) | How to report vulnerabilities privately |
+| [Contributing](./CONTRIBUTING.md) | Setup, workflow, and verification commands |
+| [Changelog](./CHANGELOG.md) | Release history by phase |
 | [Roadmap](./docs/development-roadmap.md) | Release phases and backlog |
 
 ---
@@ -248,29 +251,13 @@ ClauseClear treats all extracted website and document content as **untrusted dat
 - **Secrets via Environment Variables** — no hardcoded API keys
 - **Password & Session Security** — bcrypt hashing, signed 7-day JWTs, and short-lived signed OAuth state (CSRF protection)
 
-See [`docs/threat-model.md`](./docs/threat-model.md) for the full threat model.
+See [`docs/threat-model.md`](./docs/threat-model.md) for the full threat model. To report a vulnerability privately, follow the [Security Policy](./SECURITY.md).
 
 ---
 
 ## 🤝 Contributing
 
-Contributions are welcome! Please read the contributing guidelines:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/your-feature`)
-3. Commit your changes (`git commit -m "feat: add your feature"`)
-4. Push to the branch (`git push origin feature/your-feature`)
-5. Open a Pull Request
-
-### Development Rules
-
-- Build one phase at a time; ensure each phase runs before proceeding
-- Use clean, modular, typed, maintainable code
-- Avoid unnecessary abstractions and dependencies
-- Do not use paid services as mandatory dependencies
-- Support CPU-only local development
-- Never use mock analysis results in the final application
-- If an external LLM is unavailable, clearly identify rule-based results
+Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) for setup, the verification commands every change must pass, and the project ground rules (deterministic, evidence-cited analysis; owner-scoped data; no mandatory paid services; CPU-only local development). Please also follow the [Code of Conduct](./CODE_OF_CONDUCT.md), and report security vulnerabilities privately per the [Security Policy](./SECURITY.md) instead of opening a public issue.
 
 ---
 

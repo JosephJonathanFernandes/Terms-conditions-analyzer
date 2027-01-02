@@ -107,6 +107,15 @@
 - Deferred with rationale: true Web Push notifications (VAPID keys, subscription storage, service worker) and team/advisor workspaces (touches every owner-scoped query) move to Phase 15
 - 149 backend pytest tests, 37 frontend Vitest tests, 8 Chromium E2E tests
 
-## Phase 15: Future Enhancements (Backlog)
+## Phase 15: Professional Polish — Complete
+- Repository community files: `SECURITY.md` (private vulnerability reporting), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `CHANGELOG.md` (Keep-a-Changelog, backfilled by phase), GitHub issue/PR templates, and Dependabot (pip/npm/GitHub Actions, weekly)
+- CI hardening: least-privilege `contents: read` permissions, concurrency cancellation, per-job timeouts, pip caching, frontend lint step, and an extension packaging check
+- `.editorconfig` and `.gitattributes` (LF normalization, binary assets marked); Vite/Vitest `__dirname` deprecation fixed via `import.meta.dirname`; duplicate `REDIS_URL` removed from `backend/.env.example`; unused `redis_available` setting removed; frontend package named `clauseclear-frontend` v1.0.0; deployment env-var table completed
+- Deferred with rationale: dependency upgrades (FastAPI/Starlette), `datetime.utcnow()` migration (22 sites; naive-database semantics need their own tested phase), oxlint zero-warning cleanup, `pyproject.toml`/Ruff/pre-commit tooling, and Docker packaging move to Phase 16
+- 149 backend pytest tests, 37 frontend Vitest tests, 8 Chromium E2E tests (counts unchanged; no behavior change)
+
+## Phase 16: Future Enhancements (Backlog)
 - Web Push notifications for watch changes (VAPID, subscriptions, service worker)
 - Team/advisor workspaces for shared review and collaboration
+- Dependency upgrades (FastAPI/Starlette) and the `datetime.utcnow()` to timezone-aware migration
+- oxlint zero-warning cleanup; optional `pyproject.toml`/Ruff/pre-commit and Docker packaging

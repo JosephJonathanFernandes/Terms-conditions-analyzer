@@ -30,7 +30,6 @@ class Settings(BaseSettings):
 
     # Redis for rate limiting (multi-worker deployments)
     redis_url: str | None = None  # e.g. redis://localhost:6379/0
-    redis_available: bool = False
 
     # Base URLs for OAuth redirects
     base_url: str = "http://127.0.0.1:8000"

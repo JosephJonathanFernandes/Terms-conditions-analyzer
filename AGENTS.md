@@ -19,6 +19,7 @@ ClauseClear helps people understand Terms & Conditions: extract text (URL, PDF, 
 | `frontend/e2e/` | Playwright specs and config (starts both servers) |
 | `extension/` | Manifest V3 Chrome/Edge extension (no build step) |
 | `docs/` | api, architecture, deployment, testing, user-guide, roadmap, threat-model |
+| `.github/` | CI workflow, issue/PR templates, Dependabot |
 
 ## Commands
 
@@ -43,7 +44,7 @@ npm run test:e2e -- --project=chromium     # Playwright, 8 tests
 ```
 
 Setup: `install.bat` (Windows) or `./install.sh` (macOS/Linux).
-CI (`.github/workflows/ci.yml`) runs backend pytest, frontend `npx tsc --noEmit` + `npm test` + `npm run build`, and Chromium E2E. `npm run lint` and Alembic checks are local-only.
+CI (`.github/workflows/ci.yml`) runs backend pytest + extension packaging check, frontend `npx tsc --noEmit` + `npm test` + `npm run lint` + `npm run build`, and Chromium E2E. Alembic checks are local-only.
 
 ## Non-negotiables
 
